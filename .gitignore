@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+
+# Validation datasets: never committed (licences and privacy). Numbers only go in validation/RESULTS.md.
+validation/data/
+
+# Real Amazon pages you saved yourself (contain other people's reviews, maybe your name/address).
+test/fixtures/real/*
+!test/fixtures/real/README.md

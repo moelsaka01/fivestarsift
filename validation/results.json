@@ -1,0 +1,418 @@
+{
+  "generated": "2026-12-13T20:47:02.630Z",
+  "page": 10,
+  "seed": 20261214,
+  "results": [
+    {
+      "dataset": "Salminen et al. 2022: GPT-2 generated vs. real Amazon reviews (CC BY 4.0)",
+      "n": 40432,
+      "nFake": 20216,
+      "signals": {
+        "incentive_perReview": {
+          "n": 40432,
+          "nFake": 20216,
+          "nReal": 20216,
+          "flagged": 800,
+          "tp": 589,
+          "fp": 211,
+          "fn": 19627,
+          "tn": 20005,
+          "precision": 0.73625,
+          "precisionCI": [
+            0.7046365391873184,
+            0.7656053592165463
+          ],
+          "recall": 0.02913533834586466,
+          "recallCI": [
+            0.026904842890715475,
+            0.031544754459245955
+          ],
+          "flagRateFake": 0.02913533834586466,
+          "flagRateGenuine": 0.010437277404036407,
+          "lift": 2.7914691943127963
+        },
+        "shortGeneric_perReview": {
+          "n": 40432,
+          "nFake": 20216,
+          "nReal": 20216,
+          "flagged": 627,
+          "tp": 156,
+          "fp": 471,
+          "fn": 20060,
+          "tn": 19745,
+          "precision": 0.24880382775119617,
+          "precisionCI": [
+            0.21656227539236755,
+            0.284104770027592
+          ],
+          "recall": 0.007716660071230708,
+          "recallCI": [
+            0.006600423272607545,
+            0.00901995626587509
+          ],
+          "flagRateFake": 0.007716660071230708,
+          "flagRateGenuine": 0.023298377522754255,
+          "lift": 0.33121019108280253
+        },
+        "mismatch_perReview": {
+          "n": 40429,
+          "nFake": 20213,
+          "nReal": 20216,
+          "flagged": 2850,
+          "tp": 1732,
+          "fp": 1118,
+          "fn": 18481,
+          "tn": 19098,
+          "precision": 0.607719298245614,
+          "precisionCI": [
+            0.5896597684060901,
+            0.625488822882228
+          ],
+          "recall": 0.08568742888240241,
+          "recallCI": [
+            0.0819069705134306,
+            0.08962534242708334
+          ],
+          "flagRateFake": 0.08568742888240241,
+          "flagRateGenuine": 0.055302730510486744,
+          "lift": 1.5494249215444071,
+          "judgedShare": 0.9999258013454689
+        },
+        "duplicate_wholeGroup": {
+          "n": 40432,
+          "nFake": 20216,
+          "nReal": 20216,
+          "flagged": 2133,
+          "tp": 2131,
+          "fp": 2,
+          "fn": 18085,
+          "tn": 20214,
+          "precision": 0.9990623534927332,
+          "precisionCI": [
+            0.9965874536263093,
+            0.9997428312202604
+          ],
+          "recall": 0.10541155520379897,
+          "recallCI": [
+            0.10125310661638277,
+            0.10971994076891423
+          ],
+          "flagRateFake": 0.10541155520379897,
+          "flagRateGenuine": 0.00009893153937475267,
+          "lift": 1065.5
+        },
+        "duplicate_pageSim": {
+          "n": 40380,
+          "nFake": 20187,
+          "nReal": 20193,
+          "flagged": 6,
+          "tp": 6,
+          "fp": 0,
+          "fn": 20181,
+          "tn": 20193,
+          "precision": 1,
+          "precisionCI": [
+            0.6096569663469354,
+            1
+          ],
+          "recall": 0.0002972209838014564,
+          "recallCI": [
+            0.0001362240765266658,
+            0.0006483692709839203
+          ],
+          "flagRateFake": 0.0002972209838014564,
+          "flagRateGenuine": 0,
+          "lift": null,
+          "pages": 4038,
+          "pagesFired": 3,
+          "pagesNotApplicable": 0
+        },
+        "mismatch_pageSim": {
+          "n": 40380,
+          "nFake": 20193,
+          "nReal": 20187,
+          "flagged": 2845,
+          "tp": 1730,
+          "fp": 1115,
+          "fn": 18463,
+          "tn": 19072,
+          "precision": 0.6080843585237259,
+          "precisionCI": [
+            0.590011325587673,
+            0.6258658927174796
+          ],
+          "recall": 0.0856732531075125,
+          "recallCI": [
+            0.08189125357590143,
+            0.08961286912811582
+          ],
+          "flagRateFake": 0.0856732531075125,
+          "flagRateGenuine": 0.05523356615643731,
+          "lift": 1.5511084847366412,
+          "pages": 4038,
+          "pagesFired": 2061,
+          "pagesNotApplicable": 0
+        },
+        "shortGeneric_pageSim": {
+          "n": 40380,
+          "nFake": 20190,
+          "nReal": 20190,
+          "flagged": 13,
+          "tp": 4,
+          "fp": 9,
+          "fn": 20186,
+          "tn": 20181,
+          "precision": 0.3076923076923077,
+          "precisionCI": [
+            0.1268049716161809,
+            0.5763111218666236
+          ],
+          "recall": 0.00019811788013868252,
+          "recallCI": [
+            0.00007704554062533567,
+            0.0005093510566422192
+          ],
+          "flagRateFake": 0.00019811788013868252,
+          "flagRateGenuine": 0.00044576523031203565,
+          "lift": 0.4444444444444445,
+          "pages": 4038,
+          "pagesFired": 4,
+          "pagesNotApplicable": 0
+        },
+        "incentive_pageSim": {
+          "n": 40380,
+          "nFake": 20192,
+          "nReal": 20188,
+          "flagged": 800,
+          "tp": 589,
+          "fp": 211,
+          "fn": 19603,
+          "tn": 19977,
+          "precision": 0.73625,
+          "precisionCI": [
+            0.7046365391873184,
+            0.7656053592165463
+          ],
+          "recall": 0.029169968304278922,
+          "recallCI": [
+            0.026936856978191703,
+            0.0315821997369293
+          ],
+          "flagRateFake": 0.029169968304278922,
+          "flagRateGenuine": 0.010451753516940757,
+          "lift": 2.7909162091316726,
+          "pages": 4038,
+          "pagesFired": 595,
+          "pagesNotApplicable": 0
+        }
+      }
+    },
+    {
+      "dataset": "Ott et al. 2011/2013: crowdsourced deceptive vs. truthful hotel reviews (CC BY-NC-SA 3.0, used locally only)",
+      "n": 1600,
+      "nFake": 800,
+      "signals": {
+        "incentive_perReview": {
+          "n": 1600,
+          "nFake": 800,
+          "nReal": 800,
+          "flagged": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 800,
+          "tn": 800,
+          "precision": null,
+          "precisionCI": [
+            null,
+            null
+          ],
+          "recall": 0,
+          "recallCI": [
+            0,
+            0.004779050997111869
+          ],
+          "flagRateFake": 0,
+          "flagRateGenuine": 0,
+          "lift": null
+        },
+        "shortGeneric_perReview": {
+          "n": 1600,
+          "nFake": 800,
+          "nReal": 800,
+          "flagged": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 800,
+          "tn": 800,
+          "precision": null,
+          "precisionCI": [
+            null,
+            null
+          ],
+          "recall": 0,
+          "recallCI": [
+            0,
+            0.004779050997111869
+          ],
+          "flagRateFake": 0,
+          "flagRateGenuine": 0,
+          "lift": null
+        },
+        "mismatch_perReview": {
+          "n": 1600,
+          "nFake": 800,
+          "nReal": 800,
+          "flagged": 303,
+          "tp": 130,
+          "fp": 173,
+          "fn": 670,
+          "tn": 627,
+          "precision": 0.429042904290429,
+          "precisionCI": [
+            0.37454439139523277,
+            0.4853181565774019
+          ],
+          "recall": 0.1625,
+          "recallCI": [
+            0.13855905497808188,
+            0.1896668044449686
+          ],
+          "flagRateFake": 0.1625,
+          "flagRateGenuine": 0.21625,
+          "lift": 0.7514450867052024,
+          "judgedShare": 1
+        },
+        "duplicate_wholeGroup": {
+          "n": 1600,
+          "nFake": 800,
+          "nReal": 800,
+          "flagged": 11,
+          "tp": 0,
+          "fp": 11,
+          "fn": 800,
+          "tn": 789,
+          "precision": 0,
+          "precisionCI": [
+            2.057132194452876e-17,
+            0.2588400172488141
+          ],
+          "recall": 0,
+          "recallCI": [
+            0,
+            0.004779050997111869
+          ],
+          "flagRateFake": 0,
+          "flagRateGenuine": 0.01375,
+          "lift": 0
+        },
+        "duplicate_pageSim": {
+          "n": 1600,
+          "nFake": 800,
+          "nReal": 800,
+          "flagged": 4,
+          "tp": 0,
+          "fp": 4,
+          "fn": 800,
+          "tn": 796,
+          "precision": 0,
+          "precisionCI": [
+            0,
+            0.48990002040399916
+          ],
+          "recall": 0,
+          "recallCI": [
+            0,
+            0.004779050997111869
+          ],
+          "flagRateFake": 0,
+          "flagRateGenuine": 0.005,
+          "lift": 0,
+          "pages": 160,
+          "pagesFired": 2,
+          "pagesNotApplicable": 0
+        },
+        "mismatch_pageSim": {
+          "n": 1600,
+          "nFake": 800,
+          "nReal": 800,
+          "flagged": 303,
+          "tp": 130,
+          "fp": 173,
+          "fn": 670,
+          "tn": 627,
+          "precision": 0.429042904290429,
+          "precisionCI": [
+            0.37454439139523277,
+            0.4853181565774019
+          ],
+          "recall": 0.1625,
+          "recallCI": [
+            0.13855905497808188,
+            0.1896668044449686
+          ],
+          "flagRateFake": 0.1625,
+          "flagRateGenuine": 0.21625,
+          "lift": 0.7514450867052024,
+          "pages": 160,
+          "pagesFired": 83,
+          "pagesNotApplicable": 0
+        },
+        "shortGeneric_pageSim": {
+          "n": 1600,
+          "nFake": 800,
+          "nReal": 800,
+          "flagged": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 800,
+          "tn": 800,
+          "precision": null,
+          "precisionCI": [
+            null,
+            null
+          ],
+          "recall": 0,
+          "recallCI": [
+            0,
+            0.004779050997111869
+          ],
+          "flagRateFake": 0,
+          "flagRateGenuine": 0,
+          "lift": null,
+          "pages": 160,
+          "pagesFired": 0,
+          "pagesNotApplicable": 0
+        },
+        "incentive_pageSim": {
+          "n": 1600,
+          "nFake": 800,
+          "nReal": 800,
+          "flagged": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 800,
+          "tn": 800,
+          "precision": null,
+          "precisionCI": [
+            null,
+            null
+          ],
+          "recall": 0,
+          "recallCI": [
+            0,
+            0.004779050997111869
+          ],
+          "flagRateFake": 0,
+          "flagRateGenuine": 0,
+          "lift": null,
+          "pages": 160,
+          "pagesFired": 0,
+          "pagesNotApplicable": 0
+        }
+      }
+    }
+  ],
+  "notRun": [
+    "Yelp (Rayana & Akoglu) — data not present in validation/data/yelp/"
+  ]
+}

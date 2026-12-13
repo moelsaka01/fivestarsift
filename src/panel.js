@@ -1,0 +1,179 @@
+// Renders the floating panel inside a closed-off Shadow DOM so Amazon's CSS
+// can't break it and it can't break Amazon. Builds DOM nodes with
+// textContent only (no innerHTML with page text).
+
+import { S, SIGNAL_TEXT } from './strings.js';
+import { snippet } from './text.js';
+
+const HOST_ID = 'fivestarsift-host';
+
+const CSS = `
+:host { all: initial; }
+.panel { position: fixed; right: 16px; bottom: 16px; z-index: 2147483646; width: 340px; max-height: 70vh;
+  overflow: auto; background: #fff; color: #1d2327; border: 1px solid #c9cdd2; border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.18); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid #eceef0;
+  position: sticky; top: 0; background: #fff; }
+.brand { font-weight: 700; letter-spacing: .2px; }
+.head button { border: 0; background: none; cursor: pointer; color: #50575e; font: inherit; padding: 2px 6px; border-radius: 4px; }
+.head button:hover { background: #f0f1f2; }
+.body { padding: 10px 12px 12px; }
+.rating { display: flex; align-items: baseline; gap: 8px; }
+.big { font-size: 26px; font-weight: 700; }
+.muted { color: #646970; }
+.label { font-size: 12px; color: #50575e; }
+.conf { margin: 6px 0 0; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; }
+.conf.low { background: #fcf0e3; color: #7a4100; }
+.conf.medium { background: #eef4fb; color: #1f4d7a; }
+.conf.higher { background: #edf7ee; color: #1e5b24; }
+h3 { font-size: 13px; margin: 12px 0 6px; }
+ul { margin: 0; padding: 0; list-style: none; }
+li.sig { border-left: 3px solid #d98b00; padding: 4px 0 6px 8px; margin-bottom: 8px; }
+.sig-name { font-weight: 600; }
+.ex { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ex button { font: 12px system-ui, sans-serif; border: 1px solid #c9cdd2; background: #f6f7f7; border-radius: 4px; padding: 1px 6px;
+  cursor: pointer; color: #1d2327; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex button:hover { background: #eceef0; }
+.na li, .notes li { font-size: 12px; color: #50575e; margin-bottom: 3px; }
+.fail { border-left: 3px solid #b32d2e; padding-left: 8px; }
+.fail-title { font-weight: 700; color: #8a2424; }
+.foot { margin-top: 10px; font-size: 11px; color: #646970; border-top: 1px solid #eceef0; padding-top: 8px; }
+.pill { position: fixed; right: 16px; bottom: 16px; z-index: 2147483646; border: 1px solid #c9cdd2; background: #fff;
+  border-radius: 999px; padding: 6px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; box-shadow: 0 3px 12px rgba(0,0,0,.15); }
+`;
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v;
+    else if (k === 'onclick') node.addEventListener('click', v);
+    else node.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    node.append(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return node;
+}
+
+export function highlightReview(target) {
+  if (!target) return;
+  const prev = { outline: target.style.outline, outlineOffset: target.style.outlineOffset };
+  target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  target.style.outline = '3px solid #d98b00';
+  target.style.outlineOffset = '4px';
+  setTimeout(() => {
+    target.style.outline = prev.outline;
+    target.style.outlineOffset = prev.outlineOffset;
+  }, 2500);
+}
+
+function exampleButtons(ids, reviewsById, elements, max = 5) {
+  return ids.slice(0, max).map((id) => {
+    const r = reviewsById.get(id);
+    const label = `${'★'.repeat(r.stars)} ${snippet(r.title || r.body, 38)}`;
+    return el('button', { type: 'button', title: snippet(r.body, 200), onclick: () => highlightReview(elements.get(id)) }, label);
+  });
+}
+
+function confidenceLine(a) {
+  if (a.confidence === 'low') return S.lowConfidence(a.n);
+  if (a.confidence === 'medium') return S.mediumConfidence(a.n);
+  return S.higherConfidence(a.n);
+}
+
+export function renderContent(state, elements = new Map()) {
+  const body = el('div', { class: 'body' });
+  if (state.status === 'looking') {
+    body.append(el('div', { class: 'muted' }, S.looking));
+    return body;
+  }
+  if (state.status === 'no-reviews') {
+    body.append(el('div', { class: 'muted' }, S.noReviews));
+    return body;
+  }
+  if (state.status !== 'ok') {
+    body.append(el('div', { class: 'fail', role: 'alert' },
+      el('div', { class: 'fail-title' }, S.cantReadTitle),
+      el('div', {}, S.cantReadBody),
+      state.reason ? el('div', { class: 'muted' }, state.reason) : null));
+    body.append(el('div', { class: 'foot' }, S.footer));
+    return body;
+  }
+
+  const reviewsById = new Map(state.reviews.map((r) => [r.id, r]));
+  body.append(el('div', { class: 'label' }, S.adjustedLabel));
+  body.append(el('div', { class: 'rating' },
+    el('span', { class: 'big' }, `${state.rating.value.toFixed(1)} ★`),
+    state.histogram && state.histogram.average != null ? el('span', { class: 'muted' }, S.amazonShows(state.histogram.average)) : null));
+  body.append(el('div', { class: `conf ${state.confidence}` }, confidenceLine(state)));
+
+  const fired = state.signals.filter((s) => s.status === 'fired');
+  if (fired.length) {
+    body.append(el('h3', {}, S.signalsHeading));
+    body.append(el('ul', {}, fired.map((s) => {
+      const t = SIGNAL_TEXT[s.id];
+      return el('li', { class: 'sig', 'data-signal': s.id },
+        el('div', { class: 'sig-name' }, t.name),
+        el('div', {}, t.explain(s)),
+        el('div', { class: 'ex' }, el('span', { class: 'muted' }, S.examples), exampleButtons(s.flaggedIds, reviewsById, elements)));
+    })));
+  } else {
+    body.append(el('h3', {}, S.noSignals));
+  }
+
+  if (state.vineCount) {
+    body.append(el('h3', {}, S.disclosedHeading));
+    body.append(el('ul', { class: 'notes' }, el('li', {}, S.vineNote(state.vineCount))));
+  }
+
+  const na = state.signals.filter((s) => s.status === 'not-applicable');
+  const notes = [...na.map((s) => {
+    const msg = SIGNAL_TEXT[s.id].notApplicable[s.reasonKey];
+    return typeof msg === 'function' ? msg(s.detail.spanDays) : msg;
+  }).filter(Boolean), ...state.problems];
+  if (notes.length) {
+    body.append(el('h3', {}, S.notCheckedHeading));
+    body.append(el('ul', { class: 'na' }, [...new Set(notes)].map((m) => el('li', {}, m))));
+  }
+  if (state.pageType === 'product') body.append(el('div', { class: 'foot' }, S.moreReviewsHint));
+  body.append(el('div', { class: 'foot' }, S.footer));
+  return body;
+}
+
+export function mountPanel(doc = document) {
+  let host = doc.getElementById(HOST_ID);
+  if (!host) {
+    host = doc.createElement('div');
+    host.id = HOST_ID;
+    (doc.body || doc.documentElement).append(host);
+  }
+  const shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
+  let collapsed = false;
+  let lastState = { status: 'looking' };
+  let lastElements = new Map();
+
+  function draw() {
+    shadow.replaceChildren(el('style', {}, CSS));
+    if (collapsed) {
+      shadow.append(el('button', { class: 'pill', type: 'button', onclick: () => { collapsed = false; draw(); } }, S.expand));
+      return;
+    }
+    const panel = el('div', { class: 'panel', role: 'complementary', 'aria-label': S.appName },
+      el('div', { class: 'head' },
+        el('span', { class: 'brand' }, S.appName),
+        el('button', { type: 'button', onclick: () => { collapsed = true; draw(); } }, S.collapse)),
+      renderContent(lastState, lastElements));
+    shadow.append(panel);
+  }
+
+  draw();
+  return {
+    update(state, elements) {
+      lastState = state;
+      lastElements = elements || new Map();
+      draw();
+    },
+    shadow,
+  };
+}
