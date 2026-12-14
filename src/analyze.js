@@ -31,9 +31,12 @@ export function adjustedRating(reviews, signals, histogram, cfg = CONFIG.rating)
   const weighted = wsum > 0 ? reviews.reduce((a, r) => a + r.stars * weights.get(r.id), 0) / wsum : raw;
   const alpha = n / (n + cfg.shrinkK);
   const baseline = histogram && histogram.average != null ? histogram.average : raw;
-  const value = Math.min(5, Math.max(1, baseline + alpha * (weighted - raw)));
+  const value = Math.round(Math.min(5, Math.max(1, baseline + alpha * (weighted - raw))) * 10) / 10;
   return {
-    value: Math.round(value * 10) / 10,
+    value,
+    // The panel shows an adjusted rating only when it differs from the
+    // baseline (Amazon's average) by 0.1 or more after rounding.
+    changed: Math.abs(value - Math.round(baseline * 10) / 10) >= 0.1 - 1e-9,
     baseline,
     baselineSource: histogram && histogram.average != null ? 'amazon' : 'visible',
     visibleAverage: raw,

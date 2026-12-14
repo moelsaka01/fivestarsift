@@ -18,6 +18,12 @@ const CSS = `
 .head button { border: 0; background: none; cursor: pointer; color: #50575e; font: inherit; padding: 2px 6px; border-radius: 4px; }
 .head button:hover { background: #f0f1f2; }
 .body { padding: 10px 12px 12px; }
+.verdict { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.verdict.some { color: #8a4b00; }
+.verdict.none { color: #1e5b24; }
+ul.signals { margin-top: 10px; }
+.rating-block { margin-top: 10px; padding-top: 8px; border-top: 1px solid #eceef0; }
+.unchanged { font-weight: 600; }
 .rating { display: flex; align-items: baseline; gap: 8px; }
 .big { font-size: 26px; font-weight: 700; }
 .muted { color: #646970; }
@@ -106,16 +112,15 @@ export function renderContent(state, elements = new Map()) {
   }
 
   const reviewsById = new Map(state.reviews.map((r) => [r.id, r]));
-  body.append(el('div', { class: 'label' }, S.adjustedLabel));
-  body.append(el('div', { class: 'rating' },
-    el('span', { class: 'big' }, `${state.rating.value.toFixed(1)} ★`),
-    state.histogram && state.histogram.average != null ? el('span', { class: 'muted' }, S.amazonShows(state.histogram.average)) : null));
+  const fired = state.signals.filter((s) => s.status === 'fired');
+
+  // Lead: one-line verdict, then how much to trust it.
+  body.append(el('div', { class: fired.length ? 'verdict some' : 'verdict none', 'data-part': 'verdict' },
+    fired.length ? S.verdictSome(fired.length) : S.verdictNone(state.n)));
   body.append(el('div', { class: `conf ${state.confidence}` }, confidenceLine(state)));
 
-  const fired = state.signals.filter((s) => s.status === 'fired');
   if (fired.length) {
-    body.append(el('h3', {}, S.signalsHeading));
-    body.append(el('ul', {}, fired.map((s) => {
+    body.append(el('ul', { class: 'signals' }, fired.map((s) => {
       const t = SIGNAL_TEXT[s.id];
       return el('li', { class: s.weight > 0 ? 'sig' : 'sig info-only', 'data-signal': s.id },
         el('div', { class: 'sig-name' }, t.name),
@@ -123,8 +128,18 @@ export function renderContent(state, elements = new Map()) {
         el('div', { class: s.weight > 0 ? 'tag lowers' : 'tag info' }, s.weight > 0 ? S.lowersRating : S.infoOnly),
         el('div', { class: 'ex' }, el('span', { class: 'muted' }, S.examples), exampleButtons(s.flaggedIds, reviewsById, elements)));
     })));
+  }
+
+  // Rating: shown only when it differs from Amazon's by 0.1 or more.
+  const amazonAvg = state.histogram && state.histogram.average != null ? state.histogram.average : null;
+  const baselineNote = amazonAvg != null ? S.amazonShows(amazonAvg) : S.visibleShows(state.rating.baseline);
+  if (state.rating.changed) {
+    body.append(el('div', { class: 'rating-block', 'data-part': 'rating' },
+      el('div', { class: 'label' }, S.adjustedLabel),
+      el('div', { class: 'rating' }, el('span', { class: 'big' }, `${state.rating.value.toFixed(1)} ★`), el('span', { class: 'muted' }, baselineNote))));
   } else {
-    body.append(el('h3', {}, S.noSignals));
+    body.append(el('div', { class: 'rating-block', 'data-part': 'rating' },
+      el('span', { class: 'unchanged' }, S.ratingUnchanged), ' ', amazonAvg != null ? el('span', { class: 'muted' }, `(${baselineNote})`) : null));
   }
 
   if (state.vineCount) {

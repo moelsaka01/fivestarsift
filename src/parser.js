@@ -32,7 +32,6 @@ export const SELECTORS = {
 
 const NO_REVIEWS_TEXT = /no customer reviews|there are 0 customer reviews|no reviews yet|be the first to review/i;
 const VINE_TEXT = /vine customer review of free product/i;
-const VERIFIED_TEXT = /verified purchase/i;
 // Fraction of reviews allowed to miss a required field before we give up.
 export const MAX_MISSING_FRACTION = 0.2;
 // With this many reviews and zero verified badges, assume the badge selector broke.
@@ -107,7 +106,9 @@ function readReview(reviewEl, index) {
     hasBodyEl: Boolean(bodyEl),
     dateText,
     date: parseReviewDate(dateText),
-    verified: Boolean(verifiedEl && VERIFIED_TEXT.test(cleanText(verifiedEl))),
+    // The avp-badge element only appears on verified purchases; its text is
+    // localised (e.g. Arabic), so the element is the signal, not the words.
+    verified: Boolean(verifiedEl),
     vine: VINE_TEXT.test(fullText),
     author: cleanText(first(reviewEl, SELECTORS.author)),
   };

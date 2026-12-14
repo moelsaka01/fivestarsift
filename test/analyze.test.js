@@ -36,6 +36,24 @@ describe('adjusted rating', () => {
   });
 });
 
+describe('"changed" flag (rating shown only if it moves by 0.1 or more)', () => {
+  it('is false when nothing lowers the rating', () => {
+    expect(adjustedRating([review({ stars: 5 }), review({ stars: 3 })], [], { average: 4.3 }).changed).toBe(false);
+  });
+  it('is false for a move that rounds to the same tenth', () => {
+    const rs = Array.from({ length: 20 }, (_, i) => review({ stars: i % 4 ? 4 : 5 }));
+    const r = adjustedRating(rs, [{ status: 'fired', weight: 0.6, flaggedIds: [rs[0].id] }], { average: 4.3 });
+    expect(r.value).toBe(4.3);
+    expect(r.changed).toBe(false);
+  });
+  it('is true when the rounded value differs by 0.1 or more', () => {
+    const rs = Array.from({ length: 20 }, (_, i) => review({ stars: i < 10 ? 5 : 2 }));
+    const r = adjustedRating(rs, [{ status: 'fired', weight: 0.6, flaggedIds: rs.slice(0, 10).map((x) => x.id) }], { average: 4.3 });
+    expect(Math.abs(r.value - 4.3)).toBeGreaterThanOrEqual(0.1);
+    expect(r.changed).toBe(true);
+  });
+});
+
 describe('confidence', () => {
   it('is low under 20 visible reviews', () => {
     expect(confidenceFor(8)).toBe('low');

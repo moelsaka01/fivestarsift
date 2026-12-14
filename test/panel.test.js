@@ -19,9 +19,10 @@ describe('panel content', () => {
     const { state } = stateFor('product-page-us.html');
     const text = renderContent(state).textContent;
     expect(text).toContain('Only 8 reviews visible, low confidence');
-    expect(text).toContain('Adjusted rating (visible reviews only)');
+    expect(text).toContain('No suspicious signals in 8 visible reviews');
+    expect(text).toContain('Rating unchanged');
     expect(text).toContain('Amazon shows 4.4');
-    expect(text).toContain('No suspicious signals in the visible reviews.');
+    expect(text).not.toContain('Adjusted rating');
     expect(text).toMatch(/Vine Customer Review of Free Product/);
     expect(text).toMatch(/See more reviews/);
   });
@@ -29,12 +30,41 @@ describe('panel content', () => {
   it('lists each fired signal with an explanation and example links', () => {
     const { state, parsed } = stateFor('all-reviews-suspicious.html');
     const node = renderContent(state, parsed.elements);
-    expect(node.textContent).toContain('Suspicious signals:');
+    expect(node.textContent).toContain('6 suspicious signals found');
     const items = node.querySelectorAll('li.sig');
     expect(items).toHaveLength(6);
     items.forEach((li) => expect(li.querySelectorAll('.ex button').length).toBeGreaterThan(0));
     expect(node.textContent).toContain('Burst of reviews');
     expect(node.textContent).toMatch(/7 of 20 visible reviews were posted within 3 days/);
+  });
+
+  it('leads with the one-line verdict, signals before the rating', () => {
+    const { state, parsed } = stateFor('all-reviews-suspicious.html');
+    const node = renderContent(state, parsed.elements);
+    const parts = Array.from(node.children);
+    expect(parts[0].getAttribute('data-part')).toBe('verdict');
+    expect(parts[0].textContent).toBe('6 suspicious signals found');
+    const signalsAt = parts.findIndex((e) => e.classList.contains('signals'));
+    const ratingAt = parts.findIndex((e) => e.getAttribute('data-part') === 'rating');
+    expect(signalsAt).toBeGreaterThan(0);
+    expect(ratingAt).toBeGreaterThan(signalsAt);
+  });
+
+  it('one signal reads "1 suspicious signal found"', () => {
+    expect(S.verdictSome(1)).toBe('1 suspicious signal found');
+    expect(S.verdictNone(1)).toBe('No suspicious signals in 1 visible review');
+  });
+
+  it('shows the adjusted rating only when it differs from Amazon\'s by 0.1 or more', () => {
+    const { state, parsed } = stateFor('all-reviews-suspicious.html');
+    expect(state.rating.value).toBe(4.6);
+    expect(renderContent(state, parsed.elements).textContent).toContain('Rating unchanged');
+    const changed = { ...state, rating: { ...state.rating, value: 4.5, changed: true } };
+    const text = renderContent(changed, parsed.elements).textContent;
+    expect(text).toContain('Adjusted rating (visible reviews only)');
+    expect(text).toContain('4.5 ★');
+    expect(text).toContain('Amazon shows 4.6');
+    expect(text).not.toContain('Rating unchanged');
   });
 
   it('marks which signals lower the rating and which are information only', () => {

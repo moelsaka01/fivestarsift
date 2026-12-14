@@ -106,6 +106,11 @@ describe('fails visibly, never silently', () => {
     expect(p.capabilities.datesReadable).toBe(false);
     expect(p.problems.join(' ')).toMatch(/dates/);
   });
+  it('verified badges are recognised in any language', () => {
+    const html = fixtureHtml('product-page-ae.html').replace(/>Verified Purchase</g, '>عملية شراء معتمدة<');
+    const p = parsePage(loadHtml(html));
+    expect(p.reviews.filter((r) => r.verified)).toHaveLength(8);
+  });
   it('zero verified badges on many reviews is treated as a broken selector', () => {
     const html = fixtureHtml('all-reviews-suspicious.html').replace(/data-hook="avp-badge"/g, 'data-hook="avp-badge-v2"');
     const p = parsePage(loadHtml(html));

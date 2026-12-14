@@ -13,8 +13,10 @@ export const S = {
   lowConfidence: (n) => `Only ${n} review${n === 1 ? '' : 's'} visible, low confidence`,
   mediumConfidence: (n) => `Based on ${n} visible reviews, medium confidence`,
   higherConfidence: (n) => `Based on ${n} visible reviews`,
-  signalsHeading: 'Suspicious signals:',
-  noSignals: 'No suspicious signals in the visible reviews.',
+  verdictNone: (n) => `No suspicious signals in ${n} visible review${n === 1 ? '' : 's'}`,
+  verdictSome: (k) => `${k} suspicious signal${k === 1 ? '' : 's'} found`,
+  ratingUnchanged: 'Rating unchanged',
+  visibleShows: (avg) => `visible reviews average ${avg.toFixed(1)}`,
   notCheckedHeading: "Couldn't check:",
   examples: 'Examples:',
   lowersRating: 'Lowers the adjusted rating.',
@@ -46,7 +48,7 @@ export const SIGNAL_TEXT = {
   },
   incentive: {
     name: 'Incentivised-review wording',
-    explain: (r) => `${r.flaggedIds.length} review${r.flaggedIds.length === 1 ? '' : 's'} mention getting the product free or discounted in exchange for a review, without Amazon's Vine label. Amazon's rules ban this outside Vine.`,
+    explain: (r) => `${r.flaggedIds.length} review${r.flaggedIds.length === 1 ? ' mentions' : 's mention'} getting the product free or discounted in exchange for a review, without Amazon's Vine label. Amazon's rules ban this outside Vine.`,
     notApplicable: {},
   },
   mismatch: {

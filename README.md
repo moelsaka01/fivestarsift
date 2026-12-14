@@ -18,15 +18,27 @@ These are rendered on **synthetic test pages** (invented products and reviews th
 
 ## Install (developer mode)
 
-1. Install Node.js 20 or later, then run `npm install` and `npm run build`.
-2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and choose the `dist` folder.
-3. Open an Amazon product page on amazon.com, .co.uk, .ca, .com.au, .in or .ae. A small panel appears at the bottom right. **Hide** collapses it.
+1. Install Node.js 20 or later and Git.
+2. Get the code and build it:
+   ```
+   gh repo clone moelsaka01/fivestarsift
+   cd fivestarsift
+   npm install
+   npm run build
+   ```
+   This creates a `dist` folder containing `manifest.json`, `content.js` and `icons/`.
+3. In Chrome, go to `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked**, and choose the `dist` folder.
+4. Open an Amazon product page on amazon.com, .co.uk, .ca, .com.au, .in or .ae, using the site in **English** (v0.2 can't read Arabic or other non-English page text). Scroll to the reviews. A small panel appears at the bottom right; **Hide** collapses it.
+5. After pulling changes, run `npm run build` again and click the reload icon on the FiveStarSift card in `chrome://extensions`, then reload the Amazon tab.
 
 ## What it shows
 
-- **Adjusted rating (visible reviews only).** Amazon's own average, moved by how much the reviews flagged for **near-duplicate wording** or **incentivised phrases** pull the visible sample. The other four signals are information only and never change the rating.
-- **Confidence.** With fewer than 20 visible reviews the panel says **"Only N reviews visible, low confidence"**. An Amazon product page shows only about 8 top reviews, so on a product page this is almost always the case.
+In this order:
+
+- **Verdict.** One line: **"No suspicious signals in 13 visible reviews"** or **"2 suspicious signals found"**.
+- **Confidence.** With fewer than 20 visible reviews the panel says **"Only N reviews visible, low confidence"**. An Amazon product page shows only about 8–13 top reviews, so on a product page this is almost always the case.
 - **Suspicious signals.** Each one has a short explanation, a tag saying whether it **lowers the adjusted rating** or is **information only**, and **Examples** buttons that scroll to and highlight those reviews on the page.
+- **Rating.** The adjusted rating (visible reviews only) is shown only when it differs from Amazon's average by 0.1 or more after rounding. Otherwise the panel says **"Rating unchanged"**. Only reviews flagged for **near-duplicate wording** or **incentivised phrases** can move it; the other four signals are information only.
 - **Disclosed.** Amazon Vine reviews (labelled "Vine Customer Review of Free Product") are listed separately and not counted as suspicious.
 - **Couldn't check.** Signals that could not be evaluated, and why, including how many reviews aren't in English (the wording checks are English-only). Nothing is silently skipped.
 
@@ -55,12 +67,19 @@ Four amazon.ae product pages saved in December 2026 (kept locally in the git-ign
 
 | Page | Reviews on page | Read | Reviews not in English | Panel |
 |---|---:|---:|---:|---|
-| Collagen powder | 13 (8 UAE + 5 other countries) | 13 | 1 | 4.3 (= Amazon), no signals, low confidence |
-| 100W USB-C charger | 13 (8 + 5) | 13 | 2 | 4.2 (= Amazon), no signals, low confidence |
-| Wireless earbuds | 5 | 5 | 2 | 2.8 (= Amazon), no signals; burst and unverified checks need more reviews |
-| Phone stand | 1 | 1 | 1 | 3.5 (= Amazon), no signals; most checks need more reviews |
+| Collagen powder | 13 (8 UAE + 5 other countries) | 13 | 1 | "No suspicious signals in 13 visible reviews", low confidence, "Rating unchanged" (Amazon 4.3) |
+| 100W USB-C charger | 13 (8 + 5) | 13 | 2 | "No suspicious signals in 13 visible reviews", low confidence, "Rating unchanged" (Amazon 4.2) |
+| Wireless earbuds | 5 | 5 | 2 | "No suspicious signals in 5 visible reviews", low confidence, "Rating unchanged" (Amazon 2.8); burst and unverified checks need more reviews |
+| Phone stand | 1 | 1 | 1 | "No suspicious signals in 1 visible review", low confidence, "Rating unchanged" (Amazon 3.5); most checks need more reviews |
 
 "Reviews on page" is an independent count of review blocks, dates and star icons in the whole saved document; all three matched the parser on every page. amazon.ae uses newer markup (`reviewTitle`, `reviewRichContentContainer`, and a separate "Top reviews from other countries" list); a synthetic copy of that structure (`test/fixtures/synthetic/product-page-ae.html`) keeps it under test in the repo.
+
+### Untested in v0.2
+
+- **"See more reviews" (all-reviews) pages on every store.** The parser supports them (`#cm_cr-review_list`), but only against synthetic pages built from older markup. No real all-reviews page has been saved and checked, and on amazon.ae they likely use the newer markup too.
+- **Product pages on amazon.com, .co.uk, .ca, .com.au and .in.** Only amazon.ae product pages have been checked against real saved pages.
+- **The extension running in real Chrome.** All real-page checks so far ran the extension's code on saved pages with jsdom; loading it unpacked in Chrome on live pages has not been done yet.
+- **Amazon in Arabic or other non-English interface languages.** Not checked on real pages. Dates won't parse (the burst check is then skipped and reported under "Couldn't check"), and Amazon's star breakdown may not be read; "Verified Purchase" badges are recognised by their element, not their text, so they should still work.
 
 ## When Amazon's layout changes
 
