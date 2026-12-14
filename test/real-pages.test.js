@@ -10,7 +10,8 @@ import { loadHtml, realPages } from './helpers.js';
 
 const pages = realPages();
 
-describe.skipIf(!pages.length)('saved real Amazon pages', () => {
+// Saved pages are 1-3 MB; jsdom needs several seconds to load each one.
+describe.skipIf(!pages.length)('saved real Amazon pages', { timeout: 60000 }, () => {
   it.each(pages.map((p) => [basename(p), p]))('%s is read or fails visibly', (_name, path) => {
     const parsed = parsePage(loadHtml(readFileSync(path, 'utf8')));
     expect(['ok', 'no-reviews', 'not-found', 'unreadable']).toContain(parsed.status);

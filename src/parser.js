@@ -15,12 +15,14 @@ import { parseReviewDate } from './dates.js';
 // Amazon changes its markup.
 export const SELECTORS = {
   allReviewsRoot: ['#cm_cr-review_list'],
-  productRoot: ['#cm-cr-dp-review-list', '[data-hook="top-customer-reviews-widget"]', '#reviewsMedley', '#customerReviews'],
+  // Product pages can show two lists (local reviews and "Top reviews from other
+  // countries"); reviews are collected from every root found, without duplicates.
+  productRoot: ['#cm-cr-dp-review-list', '#internationalTopReviewsList', '[data-hook="top-customer-reviews-widget"]', '#reviewsMedley', '#customerReviews'],
   review: ['[data-hook="review"]', '[id^="customer_review-"]'],
   stars: ['[data-hook="review-star-rating"]', '[data-hook="cmps-review-star-rating"]', 'i[class*="a-star-"]'],
-  title: ['[data-hook="review-title"]'],
+  title: ['[data-hook="review-title"]', '[data-hook="reviewTitle"]'],
   date: ['[data-hook="review-date"]'],
-  body: ['[data-hook="review-body"]'],
+  body: ['[data-hook="review-body"]', '[data-hook="reviewRichContentContainer"]', '[data-hook="reviewText"]'],
   verified: ['[data-hook="avp-badge"]', '[data-hook="avp-badge-linkless"]'],
   author: ['.a-profile-name'],
   ratingOutOf: ['[data-hook="rating-out-of-text"]', '#acrPopover'],
@@ -35,6 +37,15 @@ const VERIFIED_TEXT = /verified purchase/i;
 export const MAX_MISSING_FRACTION = 0.2;
 // With this many reviews and zero verified badges, assume the badge selector broke.
 const VERIFIED_SANITY_MIN = 8;
+
+// The wording checks only understand English. A review counts as English when
+// most of its letters are Latin script.
+export function isMostlyLatin(text) {
+  const letters = (String(text).match(/\p{L}/gu) || []).length;
+  if (!letters) return true;
+  const latin = (String(text).match(/[A-Za-z\u00C0-\u024F]/g) || []).length;
+  return latin / letters >= 0.5;
+}
 
 function first(root, list) {
   for (const sel of list) {
@@ -55,7 +66,7 @@ function all(root, list) {
 export function cleanText(el) {
   if (!el) return '';
   const clone = el.cloneNode(true);
-  clone.querySelectorAll('script, style, noscript, .a-expander-header, [data-hook="review-body-read-more"]').forEach((n) => n.remove());
+  clone.querySelectorAll('script, style, noscript, .a-expander-header, .a-hidden, .a-see-more, [data-hook="review-body-read-more"], [data-hook="reviewExpandButtonContainer"]').forEach((n) => n.remove());
   return (clone.textContent || '')
     .replace(/The media could not be loaded\.?/gi, ' ')
     .replace(/\s+/g, ' ')
@@ -141,8 +152,8 @@ export function readHistogram(doc) {
 
 export function parsePage(doc) {
   const allReviewsRoot = first(doc, SELECTORS.allReviewsRoot);
-  const productRoot = allReviewsRoot ? null : first(doc, SELECTORS.productRoot);
-  const root = allReviewsRoot || productRoot;
+  const roots = allReviewsRoot ? [allReviewsRoot] : SELECTORS.productRoot.map((sel) => doc.querySelector(sel)).filter(Boolean);
+  const root = roots[0] || null;
   const pageType = allReviewsRoot ? 'all-reviews' : 'product';
   const histogram = readHistogram(doc);
   const base = { pageType, histogram, reviews: [], problems: [], elements: new Map() };
@@ -155,7 +166,9 @@ export function parsePage(doc) {
     return { ...base, status: 'not-found', reason: 'No reviews section was found on this page.' };
   }
 
-  const reviewEls = all(root, SELECTORS.review);
+  // Union of reviews across all roots, without duplicates, in page order.
+  const reviewEls = [...new Set(roots.flatMap((r) => all(r, SELECTORS.review)))]
+    .sort((x, y) => (x.compareDocumentPosition(y) & 4 ? -1 : 1));
   if (!reviewEls.length) {
     if (NO_REVIEWS_TEXT.test(cleanText(root))) {
       return { ...base, status: 'no-reviews', reason: 'This product has no reviews yet.' };
@@ -193,6 +206,9 @@ export function parsePage(doc) {
   const verifiedReadable = !(usable.length >= VERIFIED_SANITY_MIN && !usable.some((r) => r.verified));
   if (!verifiedReadable) problems.push('No "Verified Purchase" badges could be read, so the unverified-review check was skipped.');
   if (!histogram) problems.push("Couldn't read Amazon's star breakdown; using the visible reviews' average as the baseline.");
+  usable.forEach((r) => { r.english = isMostlyLatin(`${r.title} ${r.body}`); });
+  const nonEnglish = usable.filter((r) => !r.english).length;
+  if (nonEnglish) problems.push(`${nonEnglish} of ${usable.length} review${usable.length === 1 ? '' : 's'} ${nonEnglish === 1 ? "isn't" : "aren't"} in English, so the wording checks (duplicates, incentive phrases, rating vs text, generic reviews) skipped them.`);
 
   return {
     ...base,

@@ -6,7 +6,7 @@ FiveStarSift describes signals, not verdicts. It never says a review is fake. Ma
 
 Not affiliated with Amazon.
 
-> Status: v0.1, private, unpublished. Not on the Chrome Web Store.
+> Status: v0.2, private, unpublished. Not on the Chrome Web Store.
 
 ## Screenshots
 
@@ -20,15 +20,15 @@ These are rendered on **synthetic test pages** (invented products and reviews th
 
 1. Install Node.js 20 or later, then run `npm install` and `npm run build`.
 2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and choose the `dist` folder.
-3. Open an Amazon product page on amazon.com, .co.uk, .ca, .com.au or .in. A small panel appears at the bottom right. **Hide** collapses it.
+3. Open an Amazon product page on amazon.com, .co.uk, .ca, .com.au, .in or .ae. A small panel appears at the bottom right. **Hide** collapses it.
 
 ## What it shows
 
-- **Adjusted rating (visible reviews only).** Amazon's own average, moved down (or up) by how much the flagged reviews pull the visible sample.
+- **Adjusted rating (visible reviews only).** Amazon's own average, moved by how much the reviews flagged for **near-duplicate wording** or **incentivised phrases** pull the visible sample. The other four signals are information only and never change the rating.
 - **Confidence.** With fewer than 20 visible reviews the panel says **"Only N reviews visible, low confidence"**. An Amazon product page shows only about 8 top reviews, so on a product page this is almost always the case.
-- **Suspicious signals.** Each one has a short explanation and **Examples** buttons that scroll to and highlight those reviews on the page.
+- **Suspicious signals.** Each one has a short explanation, a tag saying whether it **lowers the adjusted rating** or is **information only**, and **Examples** buttons that scroll to and highlight those reviews on the page.
 - **Disclosed.** Amazon Vine reviews (labelled "Vine Customer Review of Free Product") are listed separately and not counted as suspicious.
-- **Couldn't check.** Signals that could not be evaluated, and why. Nothing is silently skipped.
+- **Couldn't check.** Signals that could not be evaluated, and why, including how many reviews aren't in English (the wording checks are English-only). Nothing is silently skipped.
 
 To include more reviews, open "See more reviews" yourself. FiveStarSift reads those pages only when you open them; it never loads pages or makes requests on its own.
 
@@ -36,16 +36,31 @@ To include more reviews, open "See more reviews" yourself. FiveStarSift reads th
 
 Thresholds are in [`src/signals/config.js`](src/signals/config.js). They were fixed before validation and not tuned on the datasets.
 
-| Signal | Fires when (on the visible reviews) | Weight on a flagged review |
-|---|---|---:|
-| Burst of reviews | ≥10 dated reviews spanning ≥60 days, and ≥4 reviews and ≥30% of them fall within 3 days | 0.3 |
-| Near-duplicate wording | Two reviews of ≥6 words share ≥50% of their 3-word sequences (Jaccard) | 0.6 |
-| Incentivised-review wording | A non-Vine review matches phrases like "in exchange for my honest review" or "the seller sent me" (see `INCENTIVE_PATTERNS`) | 0.6 |
-| Star rating doesn't match the text | ≥4 stars with VADER sentiment ≤ −0.4, or ≤2 stars with sentiment ≥ 0.6, in ≥10% of reviews with ≥5 words | 0.5 |
-| Many 5-star reviews from unverified purchases | ≥5 non-Vine 5-star reviews, ≥40% of them unverified, and ≥25 points more than the other reviews | 0.3 |
-| Very short, generic reviews | ≥2 reviews and ≥25% of reviews have ≤12 words, ≥60% of them from a generic-praise word list | 0.4 |
+| Signal | Fires when (on the visible reviews) | Changes the rating? |
+|---|---|---|
+| Burst of reviews | ≥10 dated reviews spanning ≥60 days, and ≥4 reviews and ≥30% of them fall within 3 days | No, information only |
+| Near-duplicate wording | Two reviews of ≥6 words share ≥50% of their 3-word sequences (Jaccard) | Yes, weight 0.6 |
+| Incentivised-review wording | A non-Vine review matches phrases like "in exchange for my honest review" or "the seller sent me" (see `INCENTIVE_PATTERNS`) | Yes, weight 0.6 |
+| Star rating doesn't match the text | ≥4 stars with VADER sentiment ≤ −0.4, or ≤2 stars with sentiment ≥ 0.6, in ≥10% of reviews with ≥5 words | No, information only |
+| Many 5-star reviews from unverified purchases | ≥5 non-Vine 5-star reviews, ≥40% of them unverified, and ≥25 points more than the other reviews | No, information only |
+| Very short, generic reviews | ≥2 reviews and ≥25% of reviews have ≤12 words, ≥60% of them from a generic-praise word list | No, information only |
+
+**Why only two signals change the rating (since v0.2).** Validation (below) gave no support for short-generic (lift 0.33, it fires more on genuine reviews) and only weak support for rating-vs-text; burst and unverified-share can't be validated at all. So those four are shown with their evidence but don't move the number. The v0.1 weights were burst 0.3, rating-vs-text 0.5, unverified 0.3, short-generic 0.4.
 
 **Adjusted rating.** Each review's weight = product of (1 − weight) over the fired signals that flagged it. `delta = weighted visible average − plain visible average`, shrunk by `n / (n + 10)`, then added to Amazon's average (from the star breakdown, or the visible average if the breakdown can't be read). If no signal fires, the adjusted rating equals Amazon's.
+
+## Tested on real pages
+
+Four amazon.ae product pages saved in December 2026 (kept locally in the git-ignored `test/fixtures/real/`, not in this repo):
+
+| Page | Reviews on page | Read | Reviews not in English | Panel |
+|---|---:|---:|---:|---|
+| Collagen powder | 13 (8 UAE + 5 other countries) | 13 | 1 | 4.3 (= Amazon), no signals, low confidence |
+| 100W USB-C charger | 13 (8 + 5) | 13 | 2 | 4.2 (= Amazon), no signals, low confidence |
+| Wireless earbuds | 5 | 5 | 2 | 2.8 (= Amazon), no signals; burst and unverified checks need more reviews |
+| Phone stand | 1 | 1 | 1 | 3.5 (= Amazon), no signals; most checks need more reviews |
+
+"Reviews on page" is an independent count of review blocks, dates and star icons in the whole saved document; all three matched the parser on every page. amazon.ae uses newer markup (`reviewTitle`, `reviewRichContentContainer`, and a separate "Top reviews from other countries" list); a synthetic copy of that structure (`test/fixtures/synthetic/product-page-ae.html`) keeps it under test in the repo.
 
 ## When Amazon's layout changes
 
@@ -111,7 +126,8 @@ These datasets are about half fake, far more than a real Amazon page, so **preci
     - Ott = reviews written to order by crowd workers;
     - Yelp = Yelp's own filter.
 - **Parser accuracy over time:** it is checked only against synthetic pages and pages you save yourself (`test/fixtures/real/`). Amazon's markup will drift.
-- **Non-English storefronts:** not supported. Dates on other languages are reported as unreadable rather than guessed.
+- **Non-English text:** the wording checks only understand English. Reviews mostly in a non-Latin script (e.g. Arabic on amazon.ae) are counted and reported in "Couldn't check"; reviews in other Latin-script languages (Spanish, French…) are not detected and get English-only checks.
+- **Non-English storefronts:** not supported. Dates in other languages are reported as unreadable rather than guessed.
 
 ### Credits and licences for the data
 
@@ -125,7 +141,7 @@ These datasets are about half fake, far more than a real Amazon page, so **preci
 
 ## Privacy
 
-- **Reads only the page you're on.** The content script runs only on Amazon product pages (`/dp/`, `/gp/product/`) and all-reviews pages (`/product-reviews/`) on the five storefronts listed in [`extension/manifest.json`](extension/manifest.json). It reads reviews that Amazon has already rendered.
+- **Reads only the page you're on.** The content script runs only on Amazon product pages (`/dp/`, `/gp/product/`) and all-reviews pages (`/product-reviews/`) on the six storefronts listed in [`extension/manifest.json`](extension/manifest.json). It reads reviews that Amazon has already rendered.
 - **Sends nothing.** No `fetch`, XHR, WebSocket or beacon calls, no analytics, no remote code. A test ([`test/privacy.test.js`](test/privacy.test.js)) fails the build if any of these appear in the source or in the built bundle, including the bundled third-party code.
 - **Stores nothing.** No cookies, `localStorage`, IndexedDB or extension storage. Closing the tab discards everything.
 - **Asks for no permissions.** The manifest has no `permissions` or `host_permissions`, only content-script matches for the Amazon pages above.

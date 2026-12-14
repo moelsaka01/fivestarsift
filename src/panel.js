@@ -30,6 +30,10 @@ h3 { font-size: 13px; margin: 12px 0 6px; }
 ul { margin: 0; padding: 0; list-style: none; }
 li.sig { border-left: 3px solid #d98b00; padding: 4px 0 6px 8px; margin-bottom: 8px; }
 .sig-name { font-weight: 600; }
+.tag { font-size: 11px; margin-top: 2px; }
+.tag.lowers { color: #8a4b00; font-weight: 600; }
+.tag.info { color: #646970; }
+li.sig.info-only { border-left-color: #a7aaad; }
 .ex { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .ex button { font: 12px system-ui, sans-serif; border: 1px solid #c9cdd2; background: #f6f7f7; border-radius: 4px; padding: 1px 6px;
   cursor: pointer; color: #1d2327; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -113,9 +117,10 @@ export function renderContent(state, elements = new Map()) {
     body.append(el('h3', {}, S.signalsHeading));
     body.append(el('ul', {}, fired.map((s) => {
       const t = SIGNAL_TEXT[s.id];
-      return el('li', { class: 'sig', 'data-signal': s.id },
+      return el('li', { class: s.weight > 0 ? 'sig' : 'sig info-only', 'data-signal': s.id },
         el('div', { class: 'sig-name' }, t.name),
         el('div', {}, t.explain(s)),
+        el('div', { class: s.weight > 0 ? 'tag lowers' : 'tag info' }, s.weight > 0 ? S.lowersRating : S.infoOnly),
         el('div', { class: 'ex' }, el('span', { class: 'muted' }, S.examples), exampleButtons(s.flaggedIds, reviewsById, elements)));
     })));
   } else {

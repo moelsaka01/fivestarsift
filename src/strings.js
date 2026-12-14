@@ -17,6 +17,8 @@ export const S = {
   noSignals: 'No suspicious signals in the visible reviews.',
   notCheckedHeading: "Couldn't check:",
   examples: 'Examples:',
+  lowersRating: 'Lowers the adjusted rating.',
+  infoOnly: "Information only: doesn't change the rating.",
   disclosedHeading: 'Disclosed:',
   vineNote: (n) => `${n} review${n === 1 ? ' is' : 's are'} marked "Vine Customer Review of Free Product". Amazon Vine reviewers get the item free and Amazon labels it, so these are not counted as suspicious.`,
   moreReviewsHint: 'Only the top reviews are shown here. Open "See more reviews" to include more; FiveStarSift reads those pages only when you open them.',

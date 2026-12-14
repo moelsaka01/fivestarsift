@@ -1,6 +1,6 @@
 {
   "name": "fivestarsift",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Open-source, fully local browser extension that explains suspicious signals in the Amazon reviews you are already looking at.",
   "private": true,
   "type": "module",

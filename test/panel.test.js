@@ -37,6 +37,15 @@ describe('panel content', () => {
     expect(node.textContent).toMatch(/7 of 20 visible reviews were posted within 3 days/);
   });
 
+  it('marks which signals lower the rating and which are information only', () => {
+    const { state, parsed } = stateFor('all-reviews-suspicious.html');
+    const node = renderContent(state, parsed.elements);
+    const tag = (id) => node.querySelector(`li[data-signal="${id}"] .tag`).textContent;
+    expect(tag('duplicate')).toBe(S.lowersRating);
+    expect(tag('incentive')).toBe(S.lowersRating);
+    for (const id of ['burst', 'mismatch', 'unverified', 'shortGeneric']) expect(tag(id), id).toBe(S.infoOnly);
+  });
+
   it('example buttons scroll to and highlight the review', () => {
     const { state, parsed } = stateFor('all-reviews-suspicious.html');
     const target = parsed.elements.get(state.signals.find((s) => s.id === 'incentive').flaggedIds[0]);

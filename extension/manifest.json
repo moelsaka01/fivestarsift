@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FiveStarSift",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Explains suspicious signals in the Amazon reviews you are viewing. Runs locally; sends nothing anywhere.",
   "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "content_scripts": [
@@ -11,7 +11,8 @@
         "https://www.amazon.co.uk/*dp/*", "https://www.amazon.co.uk/gp/product/*", "https://www.amazon.co.uk/*product-reviews/*",
         "https://www.amazon.ca/*dp/*", "https://www.amazon.ca/gp/product/*", "https://www.amazon.ca/*product-reviews/*",
         "https://www.amazon.com.au/*dp/*", "https://www.amazon.com.au/gp/product/*", "https://www.amazon.com.au/*product-reviews/*",
-        "https://www.amazon.in/*dp/*", "https://www.amazon.in/gp/product/*", "https://www.amazon.in/*product-reviews/*"
+        "https://www.amazon.in/*dp/*", "https://www.amazon.in/gp/product/*", "https://www.amazon.in/*product-reviews/*",
+        "https://www.amazon.ae/*dp/*", "https://www.amazon.ae/gp/product/*", "https://www.amazon.ae/*product-reviews/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"

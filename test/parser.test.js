@@ -118,3 +118,26 @@ describe('fails visibly, never silently', () => {
     expect(p.problems.join(' ')).toMatch(/star breakdown/);
   });
 });
+
+describe('amazon.ae markup (synthetic copy of late-2026 structure)', () => {
+  const p = parsePage(loadFixture('product-page-ae.html'));
+  it('reads local and "other countries" reviews', () => {
+    expect(p.status).toBe('ok');
+    expect(p.reviews).toHaveLength(9);
+    expect(p.reviews.filter((r) => r.id.startsWith('RSYNAE01'))).toHaveLength(3);
+  });
+  it('reads title and text from the new hooks without helper text', () => {
+    const r = p.reviews[0];
+    expect(r.title).toBe('Charges laptop and phone together');
+    expect(r.body).toMatch(/^Runs my laptop at full speed/);
+    expect(r.body).not.toMatch(/Brief content visible|Read more|Read less/);
+  });
+  it('parses "Reviewed in <country> on D Month YYYY" dates', () => {
+    expect(p.reviews.every((r) => r.date)).toBe(true);
+    expect(p.reviews.find((r) => r.author === 'Tom').date).toBe('2024-08-09');
+  });
+  it('says when reviews are not in English instead of skipping them silently', () => {
+    expect(p.reviews.filter((r) => !r.english)).toHaveLength(2);
+    expect(p.problems.join(' ')).toMatch(/2 of 9 reviews aren't in English/);
+  });
+});

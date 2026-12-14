@@ -60,6 +60,48 @@ function reviewProduct(r, i, locale) {
 </div>`;
 }
 
+// amazon.ae-style markup seen in late 2026: reviewTitle / reviewRichContentContainer
+// hooks, a peek-expand card with hidden helper text, and a separate
+// "Top reviews from other countries" list.
+function reviewAe(r, i) {
+  const id = `RSYNAE${String(i).padStart(4, '0')}`;
+  return `
+<div data-hook="reviewContainer" data-reviewid="${id}" data-sourcelanguage="${r.lang || 'en-AE'}">
+<div id="${id}" data-csa-c-slot-id="customer_review-${id}_1" data-hook="review" class="a-section aok-relative">
+  <div data-hook="genome-widget" class="a-row a-spacing-mini"><div class="a-profile-content"><span class="a-profile-name">${esc(r.author)}</span></div></div>
+  <div class="single-review-star-rating-bar"><i data-hook="review-star-rating" class="a-icon a-icon-star a-star-${r.stars}"><span class="a-icon-alt">${r.stars} out of 5 stars</span></i><span class="a-letter-space"></span></div>
+  <h5 data-hook="reviewTitle">${esc(r.title)}</h5>
+  <div data-hook="review-by-line" class="a-row a-spacing-none"><span data-hook="review-date" class="a-size-base a-color-tertiary">Reviewed in ${r.country || 'the United Arab Emirates'} on ${dateLine(r.date, 'uk').replace(/^.* on /, '')}</span></div>
+  <div data-hook="product-variation-attributes" class="a-row a-spacing-mini">${r.verified ? '<div data-hook="review-badges"><span data-hook="avp-badge" class="a-size-mini a-color-state a-text-bold">Verified Purchase</span></div>' : ''}</div>
+  <div data-hook="reviewTextContainer"><div data-hook="reviewText" class="a-cardui-deck">
+    <div class="a-teaser-describedby-collapsed a-hidden">Brief content visible, double tap to read full content.</div>
+    <div class="a-teaser-describedby-expanded a-hidden">Full content visible, double tap to read brief content.</div>
+    <div class="a-cardui"><div class="a-cardui-body"><div data-hook="reviewRichContentContainer" lang="${r.lang || 'en-AE'}"><p><span>${esc(r.body)}</span></p></div></div>
+    <div data-hook="reviewExpandButtonContainer" class="a-cardui-footer"><a href="#" role="button"><span class="a-see-more"><span class="a-see-more-text" style="display:none">Read more</span><span class="a-see-less-text" style="display:none">Read less</span></span></a></div></div>
+  </div></div>
+</div></div>`;
+}
+
+export function productPageAe(local, international, { histogram, product = 'Product' } = {}) {
+  return page({
+    title: `Amazon.ae: ${product}`,
+    body: `
+<div id="dp"><h1 id="title"><span id="productTitle">${esc(product)}</span></h1></div>
+<div id="reviewsMedley" class="a-row">
+  <div class="a-column a-span4">${histogramHtml(histogram)}</div>
+  <div class="a-column a-span8">
+    <h3>Top reviews from the United Arab Emirates</h3>
+    <div data-hook="topReviewsSection">${local.map((r, i) => reviewAe(r, i)).join('\n')}</div>
+    <a href="#">See more reviews</a>
+    <div id="internationalTopReviews" data-hook="topReviewsSection"><h3>Top reviews from other countries</h3>
+      <ul id="internationalTopReviewsList" data-csa-c-slot-id="cm-cr-global-review-list" class="a-unordered-list a-nostyle a-vertical">
+      ${international.map((r, i) => `<li><span class="a-list-item">${reviewAe(r, i + 100)}</span></li>`).join('\n')}</ul>
+    </div>
+  </div>
+</div>`,
+  });
+}
+
 function histogramHtml(h) {
   const rows = [5, 4, 3, 2, 1].map((s) => `<li><span class="a-list-item"><a class="a-link-normal" aria-label="${h.pct[s]} percent of reviews have ${s} stars" href="#"><div class="a-section a-spacing-none a-text-left aok-nowrap">${s} star</div><div class="a-meter"></div><div class="a-text-right aok-nowrap">${h.pct[s]}%</div></a></span></li>`).join('\n');
   return `
@@ -171,6 +213,20 @@ const clean = [
 
 const ukReviews = productReviews.map((r) => ({ ...r }));
 
+const aeLocal = [
+  { author: 'Faris', stars: 5, date: '2026-10-11', verified: true, title: 'Charges laptop and phone together', body: 'Runs my laptop at full speed and a phone on the second port at the same time. Gets warm but not hot.' },
+  { author: 'Leila', stars: 1, date: '2026-10-18', verified: true, title: 'Died after ten months', body: 'Stopped charging after ten months. Support offered a replacement but it took three weeks.' },
+  { author: 'Omar K.', stars: 5, date: '2026-09-01', verified: true, title: 'Great', body: 'Amazing, perfect buy' },
+  { author: 'Noor', stars: 5, date: '2026-12-01', verified: true, lang: 'ar-AE', title: '.', body: 'جودة عالية وشحن سريع' },
+  { author: 'Ravi', stars: 4, date: '2024-04-16', verified: true, title: 'Solid build, bulky', body: 'Build quality is excellent and the folding plug is handy, but it is bulky in a small travel pouch.' },
+  { author: 'Hessa', stars: 5, date: '2026-10-02', verified: false, title: 'Good', body: 'Fine, a bit heavy' },
+];
+const aeInternational = [
+  { author: 'Tom', stars: 5, date: '2024-08-09', verified: true, country: 'the United Kingdom', title: 'Powers a 16 inch laptop', body: 'Charges a 16 inch laptop while I use it, which my old 65W brick could not do. Cable not included.' },
+  { author: 'Sara', stars: 5, date: '2026-11-02', verified: true, lang: 'ar-SA', country: 'Saudi Arabia', title: '.', body: 'سريع بس الراس يسخن' },
+  { author: 'Aoife', stars: 5, date: '2026-06-30', verified: true, country: 'Ireland', title: 'As described', body: 'Matches the listing. Delivery took one day and it charges both my tablet and my phone.' },
+];
+
 const H_KETTLE = { avg: 4.4, total: 2318, pct: { 5: 68, 4: 15, 3: 7, 2: 4, 1: 6 } };
 const H_EARBUDS = { avg: 4.6, total: 5412, pct: { 5: 81, 4: 8, 3: 4, 2: 2, 1: 5 } };
 const H_RAILS = { avg: 4.2, total: 1873, pct: { 5: 52, 4: 24, 3: 11, 2: 6, 1: 7 } };
@@ -180,6 +236,7 @@ const files = {
   'product-page-uk.html': productPage(ukReviews, { locale: 'uk', histogram: H_KETTLE, product: 'Example Electric Kettle 1.7L (synthetic, UK dates)' }),
   'all-reviews-suspicious.html': allReviewsPage(suspicious, { histogram: H_EARBUDS, product: 'Example Wireless Earbuds (synthetic)' }),
   'all-reviews-clean.html': allReviewsPage(clean, { histogram: H_RAILS, product: 'Example Garage Storage Rails (synthetic)' }),
+  'product-page-ae.html': productPageAe(aeLocal, aeInternational, { histogram: { avg: 4.2, total: 2185, pct: { 5: 69, 4: 11, 3: 4, 2: 1, 1: 15 } }, product: 'Example 100W USB-C Charger (synthetic, amazon.ae markup)' }),
   'product-no-reviews.html': page({
     title: 'Amazon.com: Example New Gadget',
     body: `<div id="dp"><h1 id="title"><span id="productTitle">Example New Gadget (synthetic)</span></h1></div>

@@ -36,7 +36,7 @@ describe('privacy', () => {
     expect(m.web_accessible_resources).toBeUndefined();
     expect(m.externally_connectable).toBeUndefined();
     const matches = m.content_scripts.flatMap((c) => c.matches);
-    matches.forEach((u) => expect(u).toMatch(/^https:\/\/www\.amazon\.(com|co\.uk|ca|com\.au|in)\/(\*dp\/\*|gp\/product\/\*|\*product-reviews\/\*)$/));
+    matches.forEach((u) => expect(u).toMatch(/^https:\/\/www\.amazon\.(com|co\.uk|ca|com\.au|in|ae)\/(\*dp\/\*|gp\/product\/\*|\*product-reviews\/\*)$/));
     m.content_scripts.forEach((c) => expect(c.js).toEqual(['content.js']));
   });
 });

@@ -11,7 +11,10 @@ describe('adjusted rating', () => {
   });
   it('goes down when flagged reviews are 5-star', () => {
     const a = analyze(parsePage(loadFixture('all-reviews-suspicious.html')));
-    expect(a.rating.value).toBeLessThan(a.histogram.average);
+    // Only the two near-duplicates and the incentive review are discounted, so
+    // the move is small (about -0.05 here) and can round back to Amazon's value.
+    expect(a.rating.weightedVisibleAverage).toBeLessThan(a.rating.visibleAverage);
+    expect(a.rating.value).toBeLessThanOrEqual(a.histogram.average);
   });
   it('moves less when fewer reviews are visible', () => {
     const fired = (ids) => [{ status: 'fired', weight: 0.9, flaggedIds: ids }];
@@ -46,5 +49,24 @@ describe('non-ok pages produce no rating', () => {
     const a = analyze(parsePage(loadFixture(f)));
     expect(a.rating).toBeUndefined();
     expect(a.signals).toBeUndefined();
+  });
+});
+
+describe('only near-duplicate and incentive signals change the rating', () => {
+  it('weights: duplicate and incentive > 0, the other four are information only', async () => {
+    const { CONFIG } = await import('../src/signals/config.js');
+    expect(CONFIG.duplicate.weight).toBeGreaterThan(0);
+    expect(CONFIG.incentive.weight).toBeGreaterThan(0);
+    for (const k of ['burst', 'mismatch', 'unverified', 'shortGeneric']) expect(CONFIG[k].weight, k).toBe(0);
+  });
+  it('a page where only information-only signals fire keeps Amazon\'s average', () => {
+    const generic = () => review({ stars: 5, verified: false, body: 'Great product, love it!' });
+    const rs = [generic(), generic(), generic(), generic(), generic(), review({ stars: 2, body: 'The strap frayed within a month and the buckle scratches the desk.' }), review({ stars: 3, body: 'Average battery, about two days, and the screen is hard to read outdoors.' }), review({ stars: 2, body: 'Arrived with a dead pixel; the seller replaced it after a week of emails.' })];
+    const a = analyze({ status: 'ok', pageType: 'product', reviews: rs, histogram: { average: 4.1 }, problems: [], capabilities: { datesReadable: true, verifiedReadable: true } });
+    const fired = a.signals.filter((s) => s.status === 'fired').map((s) => s.id);
+    expect(fired).toEqual(expect.arrayContaining(['unverified', 'shortGeneric']));
+    expect(fired).not.toContain('duplicate');
+    expect(fired).not.toContain('incentive');
+    expect(a.rating.value).toBe(4.1);
   });
 });
