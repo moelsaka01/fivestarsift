@@ -6,10 +6,12 @@ import { S, SIGNAL_TEXT } from './strings.js';
 import { snippet } from './text.js';
 
 const HOST_ID = 'fivestarsift-host';
+// A custom tag, not a <div>, so the page's generic div styles can't touch it.
+const HOST_TAG = 'fivestarsift-root';
 
 const CSS = `
 :host { all: initial; }
-.panel { position: fixed; left: 16px; bottom: 16px; z-index: 2147483646; width: 300px; max-height: 70vh; box-sizing: border-box;
+.panel { position: fixed; left: 16px; bottom: 56px; z-index: 2147483647; width: 300px; max-height: 70vh; box-sizing: border-box;
   overflow: auto; background: #fff; color: #1d2327; border: 1px solid #c9cdd2; border-radius: 10px;
   box-shadow: 0 6px 24px rgba(0,0,0,.18); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid #eceef0;
@@ -46,7 +48,7 @@ li.sig.info-only { border-left-color: #a7aaad; }
 .fail { border-left: 3px solid #b32d2e; padding-left: 8px; }
 .fail-title { font-weight: 700; color: #8a2424; }
 .foot { margin-top: 10px; font-size: 11px; color: #646970; border-top: 1px solid #eceef0; padding-top: 8px; }
-.pill { position: fixed; left: 16px; bottom: 16px; z-index: 2147483646; border: 1px solid #c9cdd2; background: #fff;
+.pill { position: fixed; left: 16px; bottom: 16px; z-index: 2147483647; border: 1px solid #c9cdd2; background: #fff;
   border-radius: 999px; padding: 6px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; box-shadow: 0 3px 12px rgba(0,0,0,.15); color: #1d2327; }
 .pill.warn { border-color: #b32d2e; color: #8a2424; }
 `;
@@ -178,30 +180,39 @@ export function pillLabel(state) {
 }
 
 // Starts COLLAPSED (a small pill at the bottom left) so it never covers the
-// price or the Add to Cart button. content.js decides when to expand.
+// price or the Add to Cart button. content.js decides when to expand. The pill
+// stays on screen while the panel is open, and the panel sits above it.
 export function mountPanel(doc = document, { onHide = () => {}, onPillClick = () => {} } = {}) {
   let host = doc.getElementById(HOST_ID);
   if (!host) {
-    host = doc.createElement('div');
+    host = doc.createElement(HOST_TAG);
     host.id = HOST_ID;
-    (doc.body || doc.documentElement).append(host);
   }
+  // Attached to <html>, after <body>: painted last, and Amazon re-rendering
+  // the body (or transforming it) can't remove or move it.
+  const attach = () => { if (!host.isConnected) doc.documentElement.append(host); };
+  attach();
   const shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
   let expanded = false;
   let lastState = { status: 'looking' };
   let lastElements = new Map();
   let placement = null;
+  let lift = 0; // extra px above the bottom edge, if something covers the corner
 
   function draw() {
     shadow.replaceChildren(el('style', {}, CSS));
-    if (!expanded) {
-      const warn = lastState.status === 'not-found' || lastState.status === 'unreadable';
-      shadow.append(el('button', {
-        class: warn ? 'pill warn' : 'pill', type: 'button', 'aria-expanded': 'false',
-        onclick: () => { expanded = true; draw(); onPillClick(); },
-      }, pillLabel(lastState)));
-      return;
-    }
+    const warn = lastState.status === 'not-found' || lastState.status === 'unreadable';
+    const pill = el('button', {
+      class: warn ? 'pill warn' : 'pill', type: 'button', 'aria-expanded': String(expanded), 'data-part': 'pill',
+      onclick: () => {
+        // Opening via the pill; closing via the pill is for this page only (Hide remembers).
+        if (expanded) { expanded = false; draw(); return; }
+        expanded = true; draw(); onPillClick();
+      },
+    }, pillLabel(lastState));
+    if (lift) pill.style.bottom = `${16 + lift}px`;
+    shadow.append(pill);
+    if (!expanded) return;
     const panel = el('div', { class: 'panel', role: 'complementary', 'aria-label': S.appName, 'data-side': placement ? placement.side : 'corner' },
       el('div', { class: 'head' },
         el('span', { class: 'brand' }, S.appName),
@@ -210,7 +221,9 @@ export function mountPanel(doc = document, { onHide = () => {}, onPillClick = ()
     if (placement && placement.side !== 'blocked') {
       panel.style.left = `${Math.round(placement.left)}px`;
       panel.style.width = `${Math.round(placement.width)}px`;
+      if (placement.maxHeight) panel.style.maxHeight = `${Math.round(placement.maxHeight)}px`;
     }
+    panel.style.bottom = `${(placement && placement.bottom ? placement.bottom : 56) + lift}px`;
     shadow.append(panel);
   }
 
@@ -225,6 +238,11 @@ export function mountPanel(doc = document, { onHide = () => {}, onPillClick = ()
     collapse() { if (expanded) { expanded = false; draw(); } },
     isExpanded: () => expanded,
     setPlacement(p) { placement = p; if (expanded) draw(); },
+    setLift(px) { if (px !== lift) { lift = px; draw(); } },
+    getLift: () => lift,
+    pill: () => shadow.querySelector('.pill'),
+    attach,
+    host,
     shadow,
   };
 }

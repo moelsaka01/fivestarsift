@@ -122,10 +122,10 @@ describe('1. never covers the buy box: starts collapsed, expands only when revie
   it('stays a pill while expanding would cover the buy box, and opens once it scrolls away', async () => {
     loadPage('product-page-us.html');
     const box = (left, right, top, height) => ({ left, right, top, bottom: top + height, width: right - left, height, x: left, y: top });
-    let buyBoxTop = 300; // on screen
+    let buyBoxTop = 500; // on screen, low enough that no panel fits below it
     const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
       // Pretend the buy box spans the whole width (worst case: a narrow window).
-      if (this.id === 'buybox' || this.id === 'add-to-cart-button') return box(0, 1280, buyBoxTop, 200);
+      if (this.id === 'desktop_buybox' || this.id === 'add-to-cart-button') return box(0, 1280, buyBoxTop, 300);
       if (this.matches('[data-hook="review"]')) return box(490, 1240, 600, 100);
       return box(0, 0, 0, 0);
     });
@@ -137,6 +137,51 @@ describe('1. never covers the buy box: starts collapsed, expands only when revie
     buyBoxTop = -400; // scrolled up out of view
     window.dispatchEvent(new Event('scroll'));
     expect(panelEl()).not.toBeNull();
+    spy.mockRestore();
+    app.observer.disconnect();
+  });
+
+  it('opened by a click near the top of a product page, it avoids the product image', async () => {
+    loadPage('product-page-us.html');
+    const box = (left, right, top, height) => ({ left, right, top, bottom: top + height, width: right - left, height, x: left, y: top });
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      if (this.id === 'imageBlock') return box(30, 760, 140, 560);
+      if (this.id === 'desktop_buybox') return box(1560, 1880, 140, 520);
+      if (this.matches('[data-hook="review"]')) return box(640, 1880, 2400, 100);
+      return box(0, 0, 0, 0);
+    });
+    window.innerWidth = 1900; window.innerHeight = 930;
+    const app = start(document, window, { prefs: createPrefs(null) });
+    await vi.advanceTimersByTimeAsync(0);
+    pill().click();
+    const p = panelEl();
+    const left = parseInt(p.style.left, 10); const width = parseInt(p.style.width, 10);
+    const bottom = 930 - parseInt(p.style.bottom, 10); const top = bottom - parseInt(p.style.maxHeight, 10);
+    const clear = (r) => left >= r.right || left + width <= r.left || top >= r.bottom || bottom <= r.top;
+    expect(clear({ left: 30, right: 760, top: 140, bottom: 700 })).toBe(true); // image block
+    expect(clear({ left: 1560, right: 1880, top: 140, bottom: 660 })).toBe(true); // buy box
+    expect(p.getAttribute('data-side')).toBe('between');
+    spy.mockRestore();
+    app.observer.disconnect();
+  });
+
+  it('opened by a click with no safe spot, it goes in the bottom-left corner above the pill', async () => {
+    loadPage('product-page-us.html');
+    const box = (left, right, top, height) => ({ left, right, top, bottom: top + height, width: right - left, height, x: left, y: top });
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      if (this.id === 'imageBlock') return box(0, 1280, 100, 700); // covers almost the whole window
+      return box(0, 0, 0, 0);
+    });
+    window.innerWidth = 1280; window.innerHeight = 900;
+    const app = start(document, window, { prefs: createPrefs(null) });
+    await vi.advanceTimersByTimeAsync(0);
+    lastIO().fire(true);
+    expect(panelEl()).toBeNull(); // would not open by itself
+    pill().click();
+    expect(panelEl().getAttribute('data-side')).toBe('corner');
+    expect(panelEl().style.left).toBe('16px');
+    expect(panelEl().style.bottom).toBe('56px'); // above the pill
+    expect(pill()).not.toBeNull(); // the pill stays visible under it
     spy.mockRestore();
     app.observer.disconnect();
   });
@@ -188,3 +233,49 @@ describe('Hide is remembered for the rest of the session', () => {
     expect(await prefs.getHidden()).toBe(true);
   });
 });
+
+describe('2. the pill is on screen at load', () => {
+  it('is mounted at once, before any reviews are found, attached outside <body>', () => {
+    const app = start(document, window, { prefs: createPrefs(null) });
+    const host = document.getElementById('fivestarsift-host');
+    expect(host.parentElement).toBe(document.documentElement);
+    expect(host.tagName.toLowerCase()).toBe('fivestarsift-root');
+    expect(pill()).not.toBeNull();
+    expect(shadow().querySelector('style').textContent).toMatch(/\.pill \{ position: fixed; left: 16px; bottom: 16px; z-index: 2147483647;/);
+    app.observer.disconnect();
+  });
+
+  it('survives the page replacing <body> content (re-attached)', async () => {
+    const app = start(document, window, { prefs: createPrefs(null) });
+    document.getElementById('fivestarsift-host').remove();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(document.getElementById('fivestarsift-host')).not.toBeNull();
+    app.observer.disconnect();
+  });
+
+  it('moves up if something of the page covers it at the bottom (e.g. a cookie bar)', () => {
+    const app = start(document, window, { prefs: createPrefs(null) });
+    window.innerWidth = 1900; window.innerHeight = 930;
+    const bar = document.createElement('div');
+    document.body.append(bar);
+    const box = (left, right, top, height) => ({ left, right, top, bottom: top + height, width: right - left, height, x: left, y: top });
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      if (this === bar) return box(0, 1900, 850, 80); // fixed bar along the bottom
+      if (this.classList && this.classList.contains('pill')) return box(16, 200, 882, 32);
+      return box(0, 0, 0, 0);
+    });
+    document.elementFromPoint = () => bar;
+    app.keepPillVisible();
+    expect(pill().style.bottom).toBe(`${16 + (930 - 850 + 8 - 16)}px`); // 88px: just above the bar
+    delete document.elementFromPoint;
+    spy.mockRestore();
+    app.observer.disconnect();
+  });
+
+  it('manifest injects at document_end, not document_idle, so the pill appears as soon as the page is parsed', async () => {
+    const { readFileSync } = await import('node:fs');
+    const m = JSON.parse(readFileSync(`${process.cwd()}/extension/manifest.json`, 'utf8'));
+    expect(m.content_scripts.every((c) => c.run_at === 'document_end')).toBe(true);
+  });
+});
+

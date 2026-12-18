@@ -10,13 +10,16 @@
 //     (never on "no reviews" pages);
 //   - "Hide" is remembered for the rest of the browser session (see prefs.js);
 //     clicking the pill expands it and turns auto-expand back on;
-//   - when expanded it sits beside the reviews column (see placement.js).
+//   - when expanded it sits beside the reviews column, never over the product
+//     image, the price or Add to Cart (see placement.js); opened by a click
+//     with no safe spot, it goes in the bottom-left corner above the pill;
+//   - the pill is checked to be on screen and uncovered while the page loads.
 
 import { parsePage } from './parser.js';
 import { analyze } from './analyze.js';
 import { mountPanel } from './panel.js';
 import { createPrefs } from './prefs.js';
-import { choosePlacement, BUY_BOX_SELECTORS } from './placement.js';
+import { choosePlacement, cornerPlacement, AVOID_SELECTORS } from './placement.js';
 
 const GIVE_UP_MS = 10000; // how long to wait for a lazily loaded reviews section
 const DEBOUNCE_MS = 600;
@@ -38,12 +41,18 @@ export function start(doc = document, win = window, { prefs = createPrefs() } = 
   let io = null;
   let observed = null;
 
-  function place() {
+  const viewport = () => ({
+    width: win.innerWidth || doc.documentElement.clientWidth || 1280,
+    height: win.innerHeight || doc.documentElement.clientHeight || 800,
+  });
+
+  // fallbackToCorner: the user clicked the pill, so open even with no safe spot.
+  function place({ fallbackToCorner = false } = {}) {
     const rects = parsed ? Array.from(parsed.elements.values()).map((e) => e.getBoundingClientRect()) : [];
-    const avoid = Array.from(doc.querySelectorAll(BUY_BOX_SELECTORS.join(','))).map((e) => e.getBoundingClientRect());
-    const placement = choosePlacement(rects, win.innerWidth || doc.documentElement.clientWidth || 1280, {
-      viewportHeight: win.innerHeight || doc.documentElement.clientHeight || 800, avoid,
-    });
+    const avoid = Array.from(doc.querySelectorAll(AVOID_SELECTORS.join(','))).map((e) => e.getBoundingClientRect());
+    const vp = viewport();
+    let placement = choosePlacement(rects, vp.width, { viewportHeight: vp.height, avoid });
+    if (placement.side === 'blocked' && fallbackToCorner) placement = cornerPlacement(vp.width, vp.height);
     panel.setPlacement(placement);
     return placement;
   }
@@ -57,7 +66,7 @@ export function start(doc = document, win = window, { prefs = createPrefs() } = 
     onPillClick: () => {
       sessionHidden = false;
       prefs.setHidden(false);
-      place();
+      place({ fallbackToCorner: true });
     },
   });
 
@@ -102,6 +111,29 @@ export function start(doc = document, win = window, { prefs = createPrefs() } = 
     maybeAutoExpand();
   }
 
+  // Make sure the pill is on screen and not under something of the page's
+  // (a cookie bar, a chat button): if it is covered, lift it above that.
+  function keepPillVisible() {
+    panel.attach();
+    const pill = panel.pill();
+    if (!pill || typeof doc.elementFromPoint !== 'function') return;
+    const vp = viewport();
+    const r = pill.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = r.left + Math.min(20, r.width / 2);
+    const y = r.top + r.height / 2;
+    const top = doc.elementFromPoint(x, y);
+    if (!top || top === panel.host || panel.host.contains(top)) return;
+    const cover = top.getBoundingClientRect();
+    // Only lift above things anchored low on the screen, and stay on screen.
+    if (cover.top > vp.height / 2) {
+      const lift = Math.ceil(vp.height - cover.top + 8 - 16);
+      if (lift > 0 && lift < vp.height / 2) panel.setLift(panel.getLift() + lift);
+    }
+  }
+  const PILL_CHECKS_MS = [0, 500, 1500, 3000, 6000];
+  PILL_CHECKS_MS.forEach((ms) => setTimeout(keepPillVisible, ms));
+
   prefs.getHidden().then((hidden) => {
     if (sessionHidden === null) sessionHidden = hidden;
     maybeAutoExpand();
@@ -113,11 +145,11 @@ export function start(doc = document, win = window, { prefs = createPrefs() } = 
     timer = setTimeout(run, DEBOUNCE_MS);
   });
   observer.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
-  win.addEventListener('resize', () => { if (panel.isExpanded()) place(); });
+  win.addEventListener('resize', () => { keepPillVisible(); if (panel.isExpanded()) place({ fallbackToCorner: true }); });
   win.addEventListener('scroll', () => { if (sectionVisible && !autoExpanded) maybeAutoExpand(); }, { passive: true });
   // Make sure "couldn't read reviews" is shown even if the page never changes again.
   setTimeout(run, GIVE_UP_MS + 50);
-  return { run, observer, panel, get io() { return io; } };
+  return { run, observer, panel, keepPillVisible, get io() { return io; } };
 }
 
 if (typeof window !== 'undefined' && !window.__FIVESTARSIFT_NO_AUTOSTART__) start();

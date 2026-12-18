@@ -12,9 +12,9 @@ Not affiliated with Amazon.
 
 These are rendered on **synthetic test pages** (invented products and reviews that copy Amazon's markup), not on real Amazon pages.
 
-| Product page on load: a pill, buy box uncovered | Reviews scrolled into view: panel beside them |
-|---|---|
-| ![Pill on page load](docs/screenshot-page-load-pill.png) | ![Low confidence](docs/screenshot-product-low-confidence.png) |
+| Product page on load: a pill, buy box uncovered | Pill clicked at the top: panel below the image, clear of the buy box | Reviews scrolled into view: panel beside them |
+|---|---|---|
+| ![Pill on page load](docs/screenshot-page-load-pill.png) | ![Opened by a click at the top](docs/screenshot-click-at-top.png) | ![Low confidence](docs/screenshot-product-low-confidence.png) |
 
 | Suspicious signals on an all-reviews page | Layout changed: fails visibly |
 |---|---|
@@ -39,8 +39,15 @@ These are rendered on **synthetic test pages** (invented products and reviews th
 
 - **On page load it's a pill, never a panel.** It sits at the bottom left, away from the price and Add to Cart, and its label gives the result: "FiveStarSift · 2 signals", "FiveStarSift · no signals, low confidence", "FiveStarSift · no reviews", or, in red, "FiveStarSift · couldn't read reviews".
 - **It opens by itself only when the reviews section scrolls into view**, and only once per page. On pages with no reviews it never opens by itself. Clicking the pill always opens it.
-- **It never covers the buy box.** Before opening by itself it checks where the price and Add to Cart are. If the panel would overlap them, it stays a pill and tries again as you scroll.
-- **It sits beside the reviews column, not over it.** On a product page that's the star-breakdown column on the left. On an all-reviews page it's whichever side has more room. The panel is 300px wide, narrower if the gap is. Only when no gap is at least 240px wide (a narrow window) does it fall back to the bottom-left corner, where it may cover part of a review.
+- **It never covers the product image or the buy box.** Before opening it checks where the product image (`#imageBlock`, `#main-image-container`, `#imgTagWrapperId`), the price and Add to Cart are on screen, and only uses a spot that's clear of all of them. It may make itself shorter (down to 200px, then it scrolls) to fit below the image. If nowhere is clear, it doesn't open by itself; it stays a pill and tries again as you scroll.
+- **Where it goes**, in order of preference:
+  1. beside the reviews column, not over it (on a product page that's the star-breakdown column on the left; on an all-reviews page whichever side has more room);
+  2. the bottom-left corner;
+  3. a free gap between the areas it avoids, e.g. between the image and the buy box at the top of a short window.
+
+  It's 300px wide, narrower if the gap is. If you click the pill and none of these is clear, it opens in the bottom-left corner anyway, since you asked for it.
+- **The pill stays put.** The panel always opens above the pill, which stays visible; clicking the pill again closes the panel (for this page only; **Hide** remembers).
+- **The pill is on screen from the start.** It's added as soon as the page's HTML has loaded (`document_end`), outside Amazon's `<body>` so Amazon's scripts can't remove or move it, and on top of the page. During the first few seconds it checks that nothing covers it (a cookie bar, a chat button); if something does, it moves up above it.
 - **Hide is remembered for the browser session.** After **Hide**, it stays a pill on every Amazon page until you click the pill again or restart Chrome.
 
 ## What it shows
@@ -189,12 +196,14 @@ npm run validate       # validation (needs datasets in validation/data/)
 npm run screenshots    # re-renders docs/*.png with your installed Chrome (headless)
 ```
 
+`npm run build` empties `dist/` rather than deleting it, so it works while Chrome has the unpacked extension loaded (deleting the folder fails with EPERM on Windows).
+
 **Layout:**
 - `src/parser.js`: page → reviews
 - `src/signals/`: the six signals
 - `src/analyze.js`: adjusted rating
 - `src/panel.js`: the UI
-- `src/placement.js`: where the panel goes (beside the reviews, off the buy box)
+- `src/placement.js`: where the panel goes (beside the reviews, off the image and buy box)
 - `src/prefs.js`: remembers Hide for the session
 - `src/strings.js`: every user-facing string; a test enforces the "never say fake or detected" rule
 

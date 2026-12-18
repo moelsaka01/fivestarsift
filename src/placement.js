@@ -1,55 +1,104 @@
-// Decides where the expanded panel goes so it doesn't cover review text.
-// Pure function: give it the reviews' bounding rectangles and the viewport
-// width; it returns a horizontal position and width for a fixed panel.
+// Decides where the expanded panel goes so it doesn't cover review text, the
+// product image or the buy box. Pure function: give it the reviews' bounding
+// rectangles, the rectangles to avoid and the viewport size; it returns a
+// horizontal position, a width and a maximum height for a fixed panel that is
+// anchored to the bottom of the window, just above the pill.
 //
 //   left    the gap to the LEFT of the reviews column (on Amazon product pages
 //           that is the star-breakdown column, which has no review text)
 //   right   the gap to the RIGHT of the reviews column
-//   corner  no gap is wide enough (narrow window): bottom-left corner, narrow.
-//           This is the only case where the panel may overlap review text.
-
+//   corner  bottom-left corner, above the pill (no gap beside the reviews),
+//           shortened to fit below the product image if need be
+//   between the widest free gap between the areas to avoid, e.g. between the
+//           product image and the buy box when the page is scrolled to the top
+//   blocked every position would overlap something in opts.avoid
 //
-// It also never covers the buy box: pass the price / Add to Cart rectangles as
-// opts.avoid. A position that would overlap a visible one is rejected, and if
-// every position would, the result is { side: 'blocked' } and the panel stays
-// collapsed as the pill.
+// A position is only used if the panel, shortened if need be (down to
+// MIN_HEIGHT), stays clear of every visible rectangle in opts.avoid.
 
-// Price and Add to Cart areas on Amazon product pages.
-export const BUY_BOX_SELECTORS = [
+// Areas the panel must never cover: the product image, the price and Add to Cart.
+export const AVOID_SELECTORS = [
+  // product image
+  '#imageBlock', '#main-image-container', '#imgTagWrapperId',
+  // price and buy box
   '#desktop_buybox', '#buybox', '#corePrice_feature_div', '#corePriceDisplay_desktop_feature_div', '#apex_desktop',
   '#addToCart', '#add-to-cart-button', '#buy-now-button',
 ];
 
 export const PANEL_WIDTH = 300;
 export const MIN_WIDTH = 240;
+export const MIN_HEIGHT = 200;
 export const GAP = 16;
+// The pill sits 16px from the bottom and is about 32px tall; the panel sits above it.
+export const PANEL_BOTTOM = 56;
+
+export function overlapsHorizontally(placement, rect) {
+  return placement.left < rect.right && placement.left + placement.width > rect.left;
+}
+
+// How tall the panel can be at this horizontal position without covering any
+// visible avoid-rectangle. Null if not even MIN_HEIGHT fits.
+function fitHeight(candidate, avoid, vh, bottom) {
+  const panelBottom = vh - bottom;
+  let top = Math.max(GAP, panelBottom - vh * 0.7);
+  for (const r of avoid) {
+    if (!overlapsHorizontally(candidate, r)) continue;
+    if (r.bottom <= top || r.top >= panelBottom) continue; // above or below the panel's band
+    top = r.bottom + GAP;
+  }
+  const maxHeight = Math.floor(panelBottom - top);
+  return maxHeight >= MIN_HEIGHT ? maxHeight : null;
+}
+
+// Horizontal stretches of the window that no visible avoid-rectangle touches,
+// at least minWidth wide (plus a gap either side), widest first.
+function freeGaps(avoid, viewportWidth, minWidth) {
+  const spans = avoid.map((r) => [Math.max(0, r.left), Math.min(viewportWidth, r.right)]).sort((a, b) => a[0] - b[0]);
+  const gaps = [];
+  let x = 0;
+  for (const [l, r] of spans) {
+    if (l > x) gaps.push({ left: x, right: l });
+    x = Math.max(x, r);
+  }
+  if (x < viewportWidth) gaps.push({ left: x, right: viewportWidth });
+  return gaps.filter((g) => g.right - g.left - 2 * GAP >= minWidth).sort((a, b) => (b.right - b.left) - (a.right - a.left));
+}
+
+export function cornerPlacement(viewportWidth, viewportHeight, opts = {}) {
+  return {
+    side: 'corner',
+    left: GAP,
+    width: Math.max(160, Math.min(opts.width || PANEL_WIDTH, viewportWidth - 2 * GAP)),
+    maxHeight: Math.floor(viewportHeight * 0.7),
+    bottom: opts.bottom || PANEL_BOTTOM,
+  };
+}
 
 export function choosePlacement(reviewRects, viewportWidth, opts = {}) {
   const width = opts.width || PANEL_WIDTH;
   const min = opts.minWidth || MIN_WIDTH;
-  const rects = (reviewRects || []).filter((r) => r && r.width > 0 && r.height > 0);
   const vh = opts.viewportHeight || 800;
-  // The panel is anchored to the bottom and is at most 70% of the viewport tall.
-  const panelTop = vh * 0.3 - GAP;
-  const avoid = (opts.avoid || []).filter((r) => r && r.width > 0 && r.height > 0 && r.bottom > panelTop && r.top < vh - GAP);
-  const clear = (p) => avoid.every((r) => !overlapsHorizontally(p, r));
-  const pick = (...candidates) => candidates.find((p) => p && clear(p)) || { side: 'blocked', left: GAP, width: 0 };
+  const bottom = opts.bottom || PANEL_BOTTOM;
+  const avoid = (opts.avoid || []).filter((r) => r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < vh);
+  const rects = (reviewRects || []).filter((r) => r && r.width > 0 && r.height > 0);
 
-  const corner = { side: 'corner', left: GAP, width: Math.max(160, Math.min(width, viewportWidth - 2 * GAP)) };
-  if (!rects.length) return pick(corner);
+  const candidates = [];
+  if (rects.length) {
+    const colLeft = Math.min(...rects.map((r) => r.left));
+    const colRight = Math.max(...rects.map((r) => r.right));
+    const leftSpace = colLeft - 2 * GAP;
+    const rightSpace = viewportWidth - colRight - 2 * GAP;
+    const left = leftSpace >= min ? { side: 'left', left: colLeft - GAP - Math.min(width, leftSpace), width: Math.min(width, leftSpace) } : null;
+    const right = rightSpace >= min ? { side: 'right', left: colRight + GAP, width: Math.min(width, rightSpace) } : null;
+    candidates.push(...(leftSpace >= rightSpace ? [left, right] : [right, left]));
+  }
+  candidates.push(cornerPlacement(viewportWidth, vh, { width, bottom }));
+  candidates.push(...freeGaps(avoid, viewportWidth, min).map((g) => ({ side: 'between', left: g.left + GAP, width: Math.min(width, g.right - g.left - 2 * GAP) })));
 
-  const colLeft = Math.min(...rects.map((r) => r.left));
-  const colRight = Math.max(...rects.map((r) => r.right));
-  const leftSpace = colLeft - 2 * GAP;
-  const rightSpace = viewportWidth - colRight - 2 * GAP;
-
-  const leftW = Math.min(width, leftSpace);
-  const rightW = Math.min(width, rightSpace);
-  const left = leftSpace >= min ? { side: 'left', left: colLeft - GAP - leftW, width: leftW } : null;
-  const right = rightSpace >= min ? { side: 'right', left: colRight + GAP, width: rightW } : null;
-  return leftSpace >= rightSpace ? pick(left, right, corner) : pick(right, left, corner);
-}
-
-export function overlapsHorizontally(placement, rect) {
-  return placement.left < rect.right && placement.left + placement.width > rect.left;
+  for (const c of candidates) {
+    if (!c) continue;
+    const maxHeight = fitHeight(c, avoid, vh, bottom);
+    if (maxHeight != null) return { ...c, maxHeight, bottom };
+  }
+  return { side: 'blocked', left: GAP, width: 0, maxHeight: 0, bottom };
 }

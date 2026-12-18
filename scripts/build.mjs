@@ -1,10 +1,12 @@
 // Bundles src/content.js into dist/ and copies the manifest and icons.
 // Load dist/ in chrome://extensions with "Load unpacked".
 import { build } from 'esbuild';
-import { cpSync, mkdirSync, rmSync, existsSync, copyFileSync } from 'node:fs';
+import { cpSync, existsSync, copyFileSync } from 'node:fs';
+import { emptyDir } from './empty-dir.mjs';
 
-rmSync('dist', { recursive: true, force: true });
-mkdirSync('dist', { recursive: true });
+// Empty dist/ rather than delete it: Chrome locks the folder while the
+// unpacked extension is loaded (EPERM on Windows).
+emptyDir('dist');
 await build({
   entryPoints: ['src/content.js'],
   bundle: true,
