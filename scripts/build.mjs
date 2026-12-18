@@ -15,6 +15,7 @@ await build({
   logLevel: 'warning',
 });
 copyFileSync('extension/manifest.json', 'dist/manifest.json');
+copyFileSync('extension/background.js', 'dist/background.js');
 if (existsSync('extension/icons')) cpSync('extension/icons', 'dist/icons', { recursive: true });
 copyFileSync('THIRD_PARTY_NOTICES.md', 'dist/THIRD_PARTY_NOTICES.md');
 console.log('Built dist/');

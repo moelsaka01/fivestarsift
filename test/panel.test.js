@@ -19,7 +19,7 @@ describe('panel content', () => {
     const { state } = stateFor('product-page-us.html');
     const text = renderContent(state).textContent;
     expect(text).toContain('Only 8 reviews visible, low confidence');
-    expect(text).toContain('No suspicious signals in 8 visible reviews');
+    expect(text).toContain('Only 8 reviews visible, low confidence: no suspicious signals');
     expect(text).toContain('Rating unchanged');
     expect(text).toContain('Amazon shows 4.4');
     expect(text).not.toContain('Adjusted rating');
@@ -122,14 +122,68 @@ describe('wording rule: never says "fake" or "detected"', () => {
   });
 });
 
+describe('3. headline: neutral when confidence is low, never green', () => {
+  const headline = (state) => renderContent(state).querySelector('[data-part="verdict"]');
+  const withConfidence = (name, confidence, n) => ({ ...stateFor(name).state, confidence, n });
+
+  it('low confidence, no signals: confidence is in the headline, neutral styling, no separate badge', () => {
+    const { state } = stateFor('product-page-us.html');
+    const h = headline(state);
+    expect(h.textContent).toBe('Only 8 reviews visible, low confidence: no suspicious signals');
+    expect(h.className).toBe('verdict neutral');
+    expect(renderContent(state).querySelector('.conf')).toBeNull();
+  });
+
+  it('low confidence with signals: still neutral, confidence still in the headline', () => {
+    const h = headline(withConfidence('all-reviews-suspicious.html', 'low', 12));
+    expect(h.textContent).toBe('Only 12 reviews visible, low confidence: 6 suspicious signals found');
+    expect(h.className).toBe('verdict neutral');
+  });
+
+  it('medium confidence, no signals: plain headline, neutral (not green), separate confidence line', () => {
+    const state = withConfidence('all-reviews-clean.html', 'medium', 20);
+    expect(headline(state).textContent).toBe('No suspicious signals in 20 visible reviews');
+    expect(headline(state).className).toBe('verdict neutral');
+    expect(renderContent(state).querySelector('.conf').textContent).toBe('Based on 20 visible reviews, medium confidence');
+  });
+
+  it('medium confidence with signals: amber headline', () => {
+    expect(headline(withConfidence('all-reviews-suspicious.html', 'medium', 20)).className).toBe('verdict some');
+  });
+
+  it('the panel stylesheet has no green at all', () => {
+    document.body.innerHTML = '';
+    const p = mountPanel(document);
+    p.expand();
+    const css = p.shadow.querySelector('style').textContent;
+    expect(css).not.toMatch(/#1e5b24|#edf7ee|\bgreen\b/i);
+  });
+});
+
 describe('mounting', () => {
   beforeEach(() => { document.body.innerHTML = ''; });
-  it('mounts once into a shadow root and can collapse', () => {
-    const p = mountPanel(document);
+  it('mounts once into a shadow root, starts collapsed, Hide collapses and reports it', () => {
+    let hidden = 0;
+    const p = mountPanel(document, { onHide: () => { hidden += 1; } });
     mountPanel(document);
     expect(document.querySelectorAll('#fivestarsift-host')).toHaveLength(1);
+    expect(p.isExpanded()).toBe(false);
+    expect(p.shadow.querySelector('.pill').textContent).toBe(S.pillLooking);
+    p.expand();
     expect(p.shadow.textContent).toContain(S.looking);
     p.shadow.querySelector('.head button').click();
     expect(p.shadow.querySelector('.pill')).not.toBeNull();
+    expect(hidden).toBe(1);
+  });
+  it('pill sits bottom-left and the expanded panel takes the computed position and width', () => {
+    const p = mountPanel(document);
+    const css = p.shadow.querySelector('style').textContent;
+    expect(css).toMatch(/\.pill \{ position: fixed; left: 16px; bottom: 16px;/);
+    p.setPlacement({ side: 'left', left: 150, width: 280 });
+    p.expand();
+    const panel = p.shadow.querySelector('.panel');
+    expect(panel.style.left).toBe('150px');
+    expect(panel.style.width).toBe('280px');
+    expect(panel.getAttribute('data-side')).toBe('left');
   });
 });

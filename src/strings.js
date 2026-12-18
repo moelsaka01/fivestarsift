@@ -15,6 +15,15 @@ export const S = {
   higherConfidence: (n) => `Based on ${n} visible reviews`,
   verdictNone: (n) => `No suspicious signals in ${n} visible review${n === 1 ? '' : 's'}`,
   verdictSome: (k) => `${k} suspicious signal${k === 1 ? '' : 's'} found`,
+  // Low confidence: the confidence goes in the headline, styled neutrally.
+  verdictLow: (n, k) => `Only ${n} review${n === 1 ? '' : 's'} visible, low confidence: ${k ? `${k} suspicious signal${k === 1 ? '' : 's'} found` : 'no suspicious signals'}`,
+  // Collapsed pill labels (the pill always says what state the page is in).
+  pillLooking: 'FiveStarSift',
+  pillSignals: (k) => `FiveStarSift · ${k} signal${k === 1 ? '' : 's'}`,
+  pillNone: 'FiveStarSift · no signals',
+  pillLow: 'low confidence',
+  pillCantRead: "FiveStarSift · couldn't read reviews",
+  pillNoReviews: 'FiveStarSift · no reviews',
   ratingUnchanged: 'Rating unchanged',
   visibleShows: (avg) => `visible reviews average ${avg.toFixed(1)}`,
   notCheckedHeading: "Couldn't check:",

@@ -157,7 +157,9 @@ export function parsePage(doc) {
   const root = roots[0] || null;
   const pageType = allReviewsRoot ? 'all-reviews' : 'product';
   const histogram = readHistogram(doc);
-  const base = { pageType, histogram, reviews: [], problems: [], elements: new Map() };
+  // The element whose scrolling into view expands the panel.
+  const sectionEl = allReviewsRoot || doc.querySelector('#reviewsMedley') || doc.querySelector('#customerReviews') || root;
+  const base = { pageType, histogram, reviews: [], problems: [], elements: new Map(), sectionEl };
 
   if (!root) {
     // Deliberately no "no reviews" text search across the whole page here:

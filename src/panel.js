@@ -9,7 +9,7 @@ const HOST_ID = 'fivestarsift-host';
 
 const CSS = `
 :host { all: initial; }
-.panel { position: fixed; right: 16px; bottom: 16px; z-index: 2147483646; width: 340px; max-height: 70vh;
+.panel { position: fixed; left: 16px; bottom: 16px; z-index: 2147483646; width: 300px; max-height: 70vh; box-sizing: border-box;
   overflow: auto; background: #fff; color: #1d2327; border: 1px solid #c9cdd2; border-radius: 10px;
   box-shadow: 0 6px 24px rgba(0,0,0,.18); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid #eceef0;
@@ -20,7 +20,7 @@ const CSS = `
 .body { padding: 10px 12px 12px; }
 .verdict { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
 .verdict.some { color: #8a4b00; }
-.verdict.none { color: #1e5b24; }
+.verdict.neutral { color: #1d2327; }
 ul.signals { margin-top: 10px; }
 .rating-block { margin-top: 10px; padding-top: 8px; border-top: 1px solid #eceef0; }
 .unchanged { font-weight: 600; }
@@ -29,9 +29,7 @@ ul.signals { margin-top: 10px; }
 .muted { color: #646970; }
 .label { font-size: 12px; color: #50575e; }
 .conf { margin: 6px 0 0; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; }
-.conf.low { background: #fcf0e3; color: #7a4100; }
-.conf.medium { background: #eef4fb; color: #1f4d7a; }
-.conf.higher { background: #edf7ee; color: #1e5b24; }
+.conf.medium, .conf.higher { background: #f0f1f2; color: #3c434a; }
 h3 { font-size: 13px; margin: 12px 0 6px; }
 ul { margin: 0; padding: 0; list-style: none; }
 li.sig { border-left: 3px solid #d98b00; padding: 4px 0 6px 8px; margin-bottom: 8px; }
@@ -48,8 +46,9 @@ li.sig.info-only { border-left-color: #a7aaad; }
 .fail { border-left: 3px solid #b32d2e; padding-left: 8px; }
 .fail-title { font-weight: 700; color: #8a2424; }
 .foot { margin-top: 10px; font-size: 11px; color: #646970; border-top: 1px solid #eceef0; padding-top: 8px; }
-.pill { position: fixed; right: 16px; bottom: 16px; z-index: 2147483646; border: 1px solid #c9cdd2; background: #fff;
-  border-radius: 999px; padding: 6px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; box-shadow: 0 3px 12px rgba(0,0,0,.15); }
+.pill { position: fixed; left: 16px; bottom: 16px; z-index: 2147483646; border: 1px solid #c9cdd2; background: #fff;
+  border-radius: 999px; padding: 6px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; box-shadow: 0 3px 12px rgba(0,0,0,.15); color: #1d2327; }
+.pill.warn { border-color: #b32d2e; color: #8a2424; }
 `;
 
 function el(tag, attrs = {}, ...children) {
@@ -114,10 +113,16 @@ export function renderContent(state, elements = new Map()) {
   const reviewsById = new Map(state.reviews.map((r) => [r.id, r]));
   const fired = state.signals.filter((s) => s.status === 'fired');
 
-  // Lead: one-line verdict, then how much to trust it.
-  body.append(el('div', { class: fired.length ? 'verdict some' : 'verdict none', 'data-part': 'verdict' },
-    fired.length ? S.verdictSome(fired.length) : S.verdictNone(state.n)));
-  body.append(el('div', { class: `conf ${state.confidence}` }, confidenceLine(state)));
+  // Lead: one-line verdict. With low confidence the confidence is part of the
+  // headline and the styling stays neutral, so "no signals" can't read as
+  // "safe to buy". Nothing is ever shown in green.
+  if (state.confidence === 'low') {
+    body.append(el('div', { class: 'verdict neutral', 'data-part': 'verdict', 'data-confidence': 'low' }, S.verdictLow(state.n, fired.length)));
+  } else {
+    body.append(el('div', { class: fired.length ? 'verdict some' : 'verdict neutral', 'data-part': 'verdict', 'data-confidence': state.confidence },
+      fired.length ? S.verdictSome(fired.length) : S.verdictNone(state.n)));
+    body.append(el('div', { class: `conf ${state.confidence}` }, confidenceLine(state)));
+  }
 
   if (fired.length) {
     body.append(el('ul', { class: 'signals' }, fired.map((s) => {
@@ -161,7 +166,20 @@ export function renderContent(state, elements = new Map()) {
   return body;
 }
 
-export function mountPanel(doc = document) {
+export function pillLabel(state) {
+  if (state.status === 'ok') {
+    const k = state.signals.filter((x) => x.status === 'fired').length;
+    const base = k ? S.pillSignals(k) : S.pillNone;
+    return state.confidence === 'low' ? `${base}, ${S.pillLow}` : base;
+  }
+  if (state.status === 'no-reviews') return S.pillNoReviews;
+  if (state.status === 'not-found' || state.status === 'unreadable') return S.pillCantRead;
+  return S.pillLooking;
+}
+
+// Starts COLLAPSED (a small pill at the bottom left) so it never covers the
+// price or the Add to Cart button. content.js decides when to expand.
+export function mountPanel(doc = document, { onHide = () => {}, onPillClick = () => {} } = {}) {
   let host = doc.getElementById(HOST_ID);
   if (!host) {
     host = doc.createElement('div');
@@ -169,21 +187,30 @@ export function mountPanel(doc = document) {
     (doc.body || doc.documentElement).append(host);
   }
   const shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
-  let collapsed = false;
+  let expanded = false;
   let lastState = { status: 'looking' };
   let lastElements = new Map();
+  let placement = null;
 
   function draw() {
     shadow.replaceChildren(el('style', {}, CSS));
-    if (collapsed) {
-      shadow.append(el('button', { class: 'pill', type: 'button', onclick: () => { collapsed = false; draw(); } }, S.expand));
+    if (!expanded) {
+      const warn = lastState.status === 'not-found' || lastState.status === 'unreadable';
+      shadow.append(el('button', {
+        class: warn ? 'pill warn' : 'pill', type: 'button', 'aria-expanded': 'false',
+        onclick: () => { expanded = true; draw(); onPillClick(); },
+      }, pillLabel(lastState)));
       return;
     }
-    const panel = el('div', { class: 'panel', role: 'complementary', 'aria-label': S.appName },
+    const panel = el('div', { class: 'panel', role: 'complementary', 'aria-label': S.appName, 'data-side': placement ? placement.side : 'corner' },
       el('div', { class: 'head' },
         el('span', { class: 'brand' }, S.appName),
-        el('button', { type: 'button', onclick: () => { collapsed = true; draw(); } }, S.collapse)),
+        el('button', { type: 'button', onclick: () => { expanded = false; draw(); onHide(); } }, S.collapse)),
       renderContent(lastState, lastElements));
+    if (placement && placement.side !== 'blocked') {
+      panel.style.left = `${Math.round(placement.left)}px`;
+      panel.style.width = `${Math.round(placement.width)}px`;
+    }
     shadow.append(panel);
   }
 
@@ -194,6 +221,10 @@ export function mountPanel(doc = document) {
       lastElements = elements || new Map();
       draw();
     },
+    expand() { if (!expanded) { expanded = true; draw(); } },
+    collapse() { if (expanded) { expanded = false; draw(); } },
+    isExpanded: () => expanded,
+    setPlacement(p) { placement = p; if (expanded) draw(); },
     shadow,
   };
 }

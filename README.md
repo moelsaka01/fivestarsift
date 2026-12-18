@@ -12,9 +12,13 @@ Not affiliated with Amazon.
 
 These are rendered on **synthetic test pages** (invented products and reviews that copy Amazon's markup), not on real Amazon pages.
 
-| Suspicious signals on an all-reviews page | Product page: few reviews visible | Layout changed: fails visibly |
-|---|---|---|
-| ![Signals](docs/screenshot-signals.png) | ![Low confidence](docs/screenshot-product-low-confidence.png) | ![Couldn't read reviews](docs/screenshot-cant-read.png) |
+| Product page on load: a pill, buy box uncovered | Reviews scrolled into view: panel beside them |
+|---|---|
+| ![Pill on page load](docs/screenshot-page-load-pill.png) | ![Low confidence](docs/screenshot-product-low-confidence.png) |
+
+| Suspicious signals on an all-reviews page | Layout changed: fails visibly |
+|---|---|
+| ![Signals](docs/screenshot-signals.png) | ![Couldn't read reviews](docs/screenshot-cant-read.png) |
 
 ## Install (developer mode)
 
@@ -26,17 +30,24 @@ These are rendered on **synthetic test pages** (invented products and reviews th
    npm install
    npm run build
    ```
-   This creates a `dist` folder containing `manifest.json`, `content.js` and `icons/`.
+   This creates a `dist` folder containing `manifest.json`, `content.js`, `background.js` and `icons/`.
 3. In Chrome, go to `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked**, and choose the `dist` folder.
-4. Open an Amazon product page on amazon.com, .co.uk, .ca, .com.au, .in or .ae, using the site in **English** (v0.2 can't read Arabic or other non-English page text). Scroll to the reviews. A small panel appears at the bottom right; **Hide** collapses it.
+4. Open an Amazon product page on amazon.com, .co.uk, .ca, .com.au, .in or .ae, using the site in **English** (v0.2 can't read Arabic or other non-English page text). A small **FiveStarSift** pill sits at the bottom left. Scroll down to the reviews and the panel opens beside them (or click the pill). **Hide** turns it back into the pill for the rest of the browser session.
 5. After pulling changes, run `npm run build` again and click the reload icon on the FiveStarSift card in `chrome://extensions`, then reload the Amazon tab.
+
+## Where it appears
+
+- **On page load it's a pill, never a panel.** It sits at the bottom left, away from the price and Add to Cart, and its label gives the result: "FiveStarSift · 2 signals", "FiveStarSift · no signals, low confidence", "FiveStarSift · no reviews", or, in red, "FiveStarSift · couldn't read reviews".
+- **It opens by itself only when the reviews section scrolls into view**, and only once per page. On pages with no reviews it never opens by itself. Clicking the pill always opens it.
+- **It never covers the buy box.** Before opening by itself it checks where the price and Add to Cart are. If the panel would overlap them, it stays a pill and tries again as you scroll.
+- **It sits beside the reviews column, not over it.** On a product page that's the star-breakdown column on the left. On an all-reviews page it's whichever side has more room. The panel is 300px wide, narrower if the gap is. Only when no gap is at least 240px wide (a narrow window) does it fall back to the bottom-left corner, where it may cover part of a review.
+- **Hide is remembered for the browser session.** After **Hide**, it stays a pill on every Amazon page until you click the pill again or restart Chrome.
 
 ## What it shows
 
 In this order:
 
-- **Verdict.** One line: **"No suspicious signals in 13 visible reviews"** or **"2 suspicious signals found"**.
-- **Confidence.** With fewer than 20 visible reviews the panel says **"Only N reviews visible, low confidence"**. An Amazon product page shows only about 8–13 top reviews, so on a product page this is almost always the case.
+- **Verdict.** One line. With fewer than 20 visible reviews (an Amazon product page shows only about 8–13, so almost always), the confidence is part of it: **"Only 8 reviews visible, low confidence: no suspicious signals"** or **"Only 8 reviews visible, low confidence: 2 suspicious signals found"**, in plain black. With 20 or more: **"No suspicious signals in 34 visible reviews"** (black) or **"2 suspicious signals found"** (amber), with the confidence on the next line. Nothing is ever green: no signals isn't the same as "safe to buy".
 - **Suspicious signals.** Each one has a short explanation, a tag saying whether it **lowers the adjusted rating** or is **information only**, and **Examples** buttons that scroll to and highlight those reviews on the page.
 - **Rating.** The adjusted rating (visible reviews only) is shown only when it differs from Amazon's average by 0.1 or more after rounding. Otherwise the panel says **"Rating unchanged"**. Only reviews flagged for **near-duplicate wording** or **incentivised phrases** can move it; the other four signals are information only.
 - **Disclosed.** Amazon Vine reviews (labelled "Vine Customer Review of Free Product") are listed separately and not counted as suspicious.
@@ -162,8 +173,8 @@ These datasets are about half fake, far more than a real Amazon page, so **preci
 
 - **Reads only the page you're on.** The content script runs only on Amazon product pages (`/dp/`, `/gp/product/`) and all-reviews pages (`/product-reviews/`) on the six storefronts listed in [`extension/manifest.json`](extension/manifest.json). It reads reviews that Amazon has already rendered.
 - **Sends nothing.** No `fetch`, XHR, WebSocket or beacon calls, no analytics, no remote code. A test ([`test/privacy.test.js`](test/privacy.test.js)) fails the build if any of these appear in the source or in the built bundle, including the bundled third-party code.
-- **Stores nothing.** No cookies, `localStorage`, IndexedDB or extension storage. Closing the tab discards everything.
-- **Asks for no permissions.** The manifest has no `permissions` or `host_permissions`, only content-script matches for the Amazon pages above.
+- **Stores one setting, in memory only.** Whether you pressed **Hide**, kept in `chrome.storage.session`. Chrome holds it in memory, never writes it to disk and clears it when Chrome closes, and Amazon's page can't read it. Nothing else is stored: no reviews, results or history, and no cookies, `localStorage`, `sessionStorage`, IndexedDB or `chrome.storage.local`/`sync`.
+- **Asks for one permission: `storage`.** It's needed for that setting, and Chrome shows no install warning for it. There are no `host_permissions`; the content script runs only on the Amazon pages above. A small background script ([`extension/background.js`](extension/background.js)) exists only to let the content script use session storage. The privacy test checks that it makes no other calls.
 - **Never acts on your behalf.** It doesn't load other pages, click "See more reviews", or make requests to Amazon.
 - **Test pages you save stay on your machine.** They live in `test/fixtures/real/`, which is git-ignored because they contain other people's reviews and may show your name or address.
 
@@ -183,6 +194,8 @@ npm run screenshots    # re-renders docs/*.png with your installed Chrome (headl
 - `src/signals/`: the six signals
 - `src/analyze.js`: adjusted rating
 - `src/panel.js`: the UI
+- `src/placement.js`: where the panel goes (beside the reviews, off the buy box)
+- `src/prefs.js`: remembers Hide for the session
 - `src/strings.js`: every user-facing string; a test enforces the "never say fake or detected" rule
 
 **Licence:** MIT ([`LICENSE`](LICENSE)). Bundled third-party code: [VADER sentiment, JavaScript port](https://github.com/vaderSentiment/vaderSentiment-js), Apache-2.0; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
