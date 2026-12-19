@@ -1,18 +1,25 @@
 {
   "manifest_version": 3,
   "name": "FiveStarSift",
-  "version": "0.2.0",
-  "description": "Explains suspicious signals in the Amazon reviews you are viewing. Runs locally; sends nothing anywhere.",
+  "version": "0.3.0",
+  "description": "Explains suspicious signals in the reviews you are viewing. Runs locally; sends nothing anywhere.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
   "permissions": [
-    "storage"
+    "storage",
+    "activeTab",
+    "scripting"
   ],
-  "background": {
-    "service_worker": "background.js"
+  "action": {
+    "default_title": "FiveStarSift: check the reviews on this page",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "content_scripts": [
     {
@@ -20,26 +27,95 @@
         "https://www.amazon.com/*dp/*",
         "https://www.amazon.com/gp/product/*",
         "https://www.amazon.com/*product-reviews/*",
+        "https://www.amazon.com/portal/customer-reviews/*",
         "https://www.amazon.co.uk/*dp/*",
         "https://www.amazon.co.uk/gp/product/*",
         "https://www.amazon.co.uk/*product-reviews/*",
+        "https://www.amazon.co.uk/portal/customer-reviews/*",
         "https://www.amazon.ca/*dp/*",
         "https://www.amazon.ca/gp/product/*",
         "https://www.amazon.ca/*product-reviews/*",
+        "https://www.amazon.ca/portal/customer-reviews/*",
         "https://www.amazon.com.au/*dp/*",
         "https://www.amazon.com.au/gp/product/*",
         "https://www.amazon.com.au/*product-reviews/*",
+        "https://www.amazon.com.au/portal/customer-reviews/*",
         "https://www.amazon.in/*dp/*",
         "https://www.amazon.in/gp/product/*",
         "https://www.amazon.in/*product-reviews/*",
+        "https://www.amazon.in/portal/customer-reviews/*",
         "https://www.amazon.ae/*dp/*",
         "https://www.amazon.ae/gp/product/*",
-        "https://www.amazon.ae/*product-reviews/*"
+        "https://www.amazon.ae/*product-reviews/*",
+        "https://www.amazon.ae/portal/customer-reviews/*",
+        "https://www.amazon.sa/*dp/*",
+        "https://www.amazon.sa/gp/product/*",
+        "https://www.amazon.sa/*product-reviews/*",
+        "https://www.amazon.sa/portal/customer-reviews/*",
+        "https://www.amazon.eg/*dp/*",
+        "https://www.amazon.eg/gp/product/*",
+        "https://www.amazon.eg/*product-reviews/*",
+        "https://www.amazon.eg/portal/customer-reviews/*",
+        "https://www.amazon.de/*dp/*",
+        "https://www.amazon.de/gp/product/*",
+        "https://www.amazon.de/*product-reviews/*",
+        "https://www.amazon.de/portal/customer-reviews/*",
+        "https://www.amazon.fr/*dp/*",
+        "https://www.amazon.fr/gp/product/*",
+        "https://www.amazon.fr/*product-reviews/*",
+        "https://www.amazon.fr/portal/customer-reviews/*",
+        "https://www.amazon.it/*dp/*",
+        "https://www.amazon.it/gp/product/*",
+        "https://www.amazon.it/*product-reviews/*",
+        "https://www.amazon.it/portal/customer-reviews/*",
+        "https://www.amazon.es/*dp/*",
+        "https://www.amazon.es/gp/product/*",
+        "https://www.amazon.es/*product-reviews/*",
+        "https://www.amazon.es/portal/customer-reviews/*",
+        "https://www.amazon.nl/*dp/*",
+        "https://www.amazon.nl/gp/product/*",
+        "https://www.amazon.nl/*product-reviews/*",
+        "https://www.amazon.nl/portal/customer-reviews/*",
+        "https://www.amazon.se/*dp/*",
+        "https://www.amazon.se/gp/product/*",
+        "https://www.amazon.se/*product-reviews/*",
+        "https://www.amazon.se/portal/customer-reviews/*",
+        "https://www.amazon.pl/*dp/*",
+        "https://www.amazon.pl/gp/product/*",
+        "https://www.amazon.pl/*product-reviews/*",
+        "https://www.amazon.pl/portal/customer-reviews/*",
+        "https://www.amazon.com.tr/*dp/*",
+        "https://www.amazon.com.tr/gp/product/*",
+        "https://www.amazon.com.tr/*product-reviews/*",
+        "https://www.amazon.com.tr/portal/customer-reviews/*",
+        "https://www.amazon.co.jp/*dp/*",
+        "https://www.amazon.co.jp/gp/product/*",
+        "https://www.amazon.co.jp/*product-reviews/*",
+        "https://www.amazon.co.jp/portal/customer-reviews/*",
+        "https://www.amazon.com.mx/*dp/*",
+        "https://www.amazon.com.mx/gp/product/*",
+        "https://www.amazon.com.mx/*product-reviews/*",
+        "https://www.amazon.com.mx/portal/customer-reviews/*",
+        "https://www.amazon.com.br/*dp/*",
+        "https://www.amazon.com.br/gp/product/*",
+        "https://www.amazon.com.br/*product-reviews/*",
+        "https://www.amazon.com.br/portal/customer-reviews/*",
+        "https://www.amazon.sg/*dp/*",
+        "https://www.amazon.sg/gp/product/*",
+        "https://www.amazon.sg/*product-reviews/*",
+        "https://www.amazon.sg/portal/customer-reviews/*",
+        "https://www.amazon.com.be/*dp/*",
+        "https://www.amazon.com.be/gp/product/*",
+        "https://www.amazon.com.be/*product-reviews/*",
+        "https://www.amazon.com.be/portal/customer-reviews/*"
       ],
       "js": [
         "content.js"
       ],
       "run_at": "document_end"
     }
-  ]
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
 }

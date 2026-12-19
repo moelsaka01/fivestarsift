@@ -22,6 +22,10 @@ const result = (id, status, extra = {}) => ({
 });
 
 const textOf = (r) => [r.title, r.body].filter(Boolean).join('. ');
+// The wording checks only read English: other reviews are left out of them
+// (the parser marks each review; the panel says how many were left out).
+const englishOnly = (reviews) => reviews.filter((r) => r.english !== false);
+const noEnglish = (id) => result(id, 'not-applicable', { reasonKey: 'language' });
 
 // 1. Bursts ---------------------------------------------------------------
 export function findBurst(dated, cfg = CONFIG.burst) {
@@ -86,9 +90,11 @@ export function duplicatePairs(items, cfg = CONFIG.duplicate) {
 
 export const duplicate = {
   id: 'duplicate',
-  evaluate(reviews) {
+  evaluate(allReviews) {
+    const reviews = englishOnly(allReviews);
+    if (!reviews.length && allReviews.length) return noEnglish('duplicate');
     const { pairs, eligible } = duplicatePairs(reviews.map((r) => ({ id: r.id, text: textOf(r) })));
-    if (eligible < 2) return result('duplicate', 'not-applicable', { reasonKey: 'few' });
+    if (eligible < 2) return result('duplicate', 'not-applicable', { reasonKey: reviews.length < allReviews.length ? 'language' : 'few' });
     if (!pairs.length) return result('duplicate', 'clear');
     const ids = [...new Set(pairs.flatMap((p) => [p.a, p.b]))];
     return result('duplicate', 'fired', {
@@ -118,7 +124,9 @@ export function incentivePhrase(text) {
 
 export const incentive = {
   id: 'incentive',
-  evaluate(reviews) {
+  evaluate(allReviews) {
+    const reviews = englishOnly(allReviews);
+    if (!reviews.length && allReviews.length) return noEnglish('incentive');
     const flagged = reviews.filter((r) => !r.vine && incentivePhrase(textOf(r))).map((r) => r.id);
     const vineCount = reviews.filter((r) => r.vine).length;
     if (!flagged.length) return result('incentive', 'clear', { detail: { vineCount } });
@@ -139,10 +147,12 @@ export function ratingMismatch(stars, text, cfg = CONFIG.mismatch) {
 
 export const mismatch = {
   id: 'mismatch',
-  evaluate(reviews) {
+  evaluate(allReviews) {
+    const reviews = englishOnly(allReviews);
+    if (!reviews.length && allReviews.length) return noEnglish('mismatch');
     const cfg = CONFIG.mismatch;
     const judged = reviews.map((r) => ({ id: r.id, m: ratingMismatch(r.stars, r.body || r.title) })).filter((x) => x.m !== null);
-    if (!judged.length) return result('mismatch', 'not-applicable', { reasonKey: 'few' });
+    if (!judged.length) return result('mismatch', 'not-applicable', { reasonKey: reviews.length < allReviews.length ? 'language' : 'few' });
     const flagged = judged.filter((x) => x.m).map((x) => x.id);
     if (flagged.length && flagged.length / judged.length >= cfg.minShare) {
       return result('mismatch', 'fired', { strength: Math.min(1, flagged.length / judged.length * 2), flaggedIds: flagged, detail: { judged: judged.length } });
@@ -156,7 +166,7 @@ export const unverified = {
   id: 'unverified',
   evaluate(reviews, ctx = {}) {
     const cfg = CONFIG.unverified;
-    if (ctx.capabilities && ctx.capabilities.verifiedReadable === false) return result('unverified', 'not-applicable', { reasonKey: 'badges' });
+    if (ctx.capabilities && ctx.capabilities.verifiedReadable === false) return result('unverified', 'not-applicable', { reasonKey: ctx.capabilities.verifiedReason || 'badges' });
     const nonVine = reviews.filter((r) => !r.vine);
     const five = nonVine.filter((r) => r.stars === 5);
     const other = nonVine.filter((r) => r.stars !== 5);
@@ -191,7 +201,9 @@ export function shortGeneric(text, cfg = CONFIG.shortGeneric) {
 
 export const shortGenericSignal = {
   id: 'shortGeneric',
-  evaluate(reviews) {
+  evaluate(allReviews) {
+    const reviews = englishOnly(allReviews);
+    if (!reviews.length && allReviews.length) return noEnglish('shortGeneric');
     const cfg = CONFIG.shortGeneric;
     const flagged = reviews.filter((r) => shortGeneric(r.body)).map((r) => r.id);
     const detail = { n: reviews.length };

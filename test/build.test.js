@@ -41,8 +41,8 @@ describe('3. build empties dist/ instead of deleting it (Chrome locks the folder
 
   it('the build script never deletes dist/ itself', () => {
     const src = readFileSync('scripts/build.mjs', 'utf8');
-    expect(src).not.toMatch(/rmSync\(\s*['"]dist['"]/);
-    expect(src).toMatch(/emptyDir\('dist'\)/);
+    expect(src).not.toMatch(/rmSync\(/);
+    expect(src).toMatch(/emptyDir\(out\)/);
   });
 });
 

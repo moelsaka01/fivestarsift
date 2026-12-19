@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { analyze } from '../src/analyze.js';
 import { parsePage } from '../src/parser.js';
 import { parseReviewDate } from '../src/dates.js';
 import { loadFixture, fixtureHtml, loadHtml } from './helpers.js';
@@ -104,7 +105,11 @@ describe('fails visibly, never silently', () => {
     const p = parsePage(loadHtml(html));
     expect(p.status).toBe('ok');
     expect(p.capabilities.datesReadable).toBe(false);
-    expect(p.problems.join(' ')).toMatch(/dates/);
+    // Said once, by the burst check itself (not twice in "Couldn't check").
+    const burst = analyze(p).signals.find((x) => x.id === 'burst');
+    expect(burst.status).toBe('not-applicable');
+    expect(burst.reasonKey).toBe('dates');
+    expect(p.problems.join(' ')).not.toMatch(/dates/);
   });
   it('verified badges are recognised in any language', () => {
     const html = fixtureHtml('product-page-ae.html').replace(/>Verified Purchase</g, '>عملية شراء معتمدة<');
@@ -143,6 +148,7 @@ describe('amazon.ae markup (synthetic copy of late-2026 structure)', () => {
   });
   it('says when reviews are not in English instead of skipping them silently', () => {
     expect(p.reviews.filter((r) => !r.english)).toHaveLength(2);
-    expect(p.problems.join(' ')).toMatch(/2 of 9 reviews aren't in English/);
+    // The panel says it up front (see panel tests); the signals leave them out.
+    expect(p.problems.join(' ')).not.toMatch(/English/);
   });
 });

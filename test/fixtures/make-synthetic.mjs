@@ -11,9 +11,12 @@ mkdirSync(OUT, { recursive: true });
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const starsAlt = (n, locale) => (locale === 'de' ? `${n},0 von 5 Sternen` : `${n}.0 out of 5 stars`);
 function dateLine(iso, locale) {
   const [y, m, d] = iso.split('-').map(Number);
   if (locale === 'uk') return `Reviewed in the United Kingdom on ${d} ${MONTHS[m - 1]} ${y}`;
+  if (locale === 'de') return `Rezension aus Deutschland vom ${d}. ${MONATE[m - 1]} ${y}`;
   return `Reviewed in the United States on ${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
@@ -24,7 +27,7 @@ function reviewAllReviews(r, i, locale) {
   <div id="customer_review-${id}" class="a-section celwidget">
     <div class="a-row a-spacing-mini"><a class="a-profile" href="#"><div class="a-profile-content"><span class="a-profile-name">${esc(r.author)}</span></div></a></div>
     <div class="a-row">
-      <a class="a-link-normal" data-hook="review-title" href="#"><i data-hook="review-star-rating" class="a-icon a-icon-star a-star-${r.stars} review-rating"><span class="a-icon-alt">${r.stars}.0 out of 5 stars</span></i><span class="a-letter-space"></span><span>${esc(r.title)}</span></a>
+      <a class="a-link-normal" data-hook="review-title" href="#"><i data-hook="review-star-rating" class="a-icon a-icon-star a-star-${r.stars} review-rating"><span class="a-icon-alt">${starsAlt(r.stars, locale)}</span></i><span class="a-letter-space"></span><span>${esc(r.title)}</span></a>
     </div>
     <span data-hook="review-date" class="a-size-base a-color-secondary review-date">${dateLine(r.date, locale)}</span>
     <div class="a-row a-spacing-mini review-data review-format-strip">
@@ -43,7 +46,7 @@ function reviewProduct(r, i, locale) {
   <div id="customer_review-${id}" class="a-section celwidget">
     <div data-hook="genome-widget" class="a-profile-content"><span class="a-profile-name">${esc(r.author)}</span></div>
     <div class="a-row">
-      <a data-hook="review-title" class="a-link-normal" href="#"><i data-hook="cmps-review-star-rating" class="a-icon a-icon-star a-star-${r.stars} review-rating"><span class="a-icon-alt">${r.stars}.0 out of 5 stars</span></i><span class="a-letter-space"></span><span>${esc(r.title)}</span></a>
+      <a data-hook="review-title" class="a-link-normal" href="#"><i data-hook="cmps-review-star-rating" class="a-icon a-icon-star a-star-${r.stars} review-rating"><span class="a-icon-alt">${starsAlt(r.stars, locale)}</span></i><span class="a-letter-space"></span><span>${esc(r.title)}</span></a>
     </div>
     <span data-hook="review-date" class="a-size-base a-color-secondary review-date">${dateLine(r.date, locale)}</span>
     <div class="a-row a-spacing-mini review-data review-format-strip">
@@ -102,12 +105,13 @@ export function productPageAe(local, international, { histogram, product = 'Prod
   });
 }
 
-function histogramHtml(h) {
-  const rows = [5, 4, 3, 2, 1].map((s) => `<li><span class="a-list-item"><a class="a-link-normal" aria-label="${h.pct[s]} percent of reviews have ${s} stars" href="#"><div class="a-section a-spacing-none a-text-left aok-nowrap">${s} star</div><div class="a-meter"></div><div class="a-text-right aok-nowrap">${h.pct[s]}%</div></a></span></li>`).join('\n');
+function histogramHtml(h, locale) {
+  const de = locale === 'de';
+  const rows = [5, 4, 3, 2, 1].map((s) => `<li><span class="a-list-item"><a class="a-link-normal" aria-label="${de ? `${h.pct[s]} Prozent der Rezensionen haben ${s} Sterne` : `${h.pct[s]} percent of reviews have ${s} stars`}" href="#"><div class="a-section a-spacing-none a-text-left aok-nowrap">${s} ${de ? 'Sterne' : 'star'}</div><div class="a-meter"></div><div class="a-text-right aok-nowrap">${h.pct[s]}%</div></a></span></li>`).join('\n');
   return `
 <div data-hook="cr-filter-info-review-rating-count"></div>
-<span data-hook="rating-out-of-text" class="a-size-medium a-color-base">${h.avg} out of 5</span>
-<span data-hook="total-review-count" class="a-size-base a-color-secondary">${h.total.toLocaleString('en-US')} global ratings</span>
+<span data-hook="rating-out-of-text" class="a-size-medium a-color-base">${de ? `${String(h.avg).replace('.', ',')} von 5` : `${h.avg} out of 5`}</span>
+<span data-hook="total-review-count" class="a-size-base a-color-secondary">${de ? `${h.total.toLocaleString('de-DE')} globale Bewertungen` : `${h.total.toLocaleString('en-US')} global ratings`}</span>
 <ul id="histogramTable" class="a-unordered-list a-nostyle a-vertical a-spacing-none histogram">${rows}</ul>`;
 }
 
@@ -142,7 +146,7 @@ export function productPage(reviews, { locale = 'us', histogram, product = 'Prod
 <button id="add-to-cart-button" type="button">Add to Cart</button><button id="buy-now-button" type="button">Buy Now</button></div></div>
 </div>
 <div id="reviewsMedley" class="a-row wide-medley">
-  <div class="a-column a-span4">${histogramHtml(histogram)}</div>
+  <div class="a-column a-span4">${histogramHtml(histogram, locale)}</div>
   <div class="a-column a-span8">
     <h3 data-hook="dp-local-reviews-header">Top reviews from the United States</h3>
     <div id="cm-cr-dp-review-list" data-hook="top-customer-reviews-widget">${reviews.map((r, i) => reviewProduct(r, i, locale)).join('\n')}</div>
@@ -157,7 +161,7 @@ export function allReviewsPage(reviews, { locale = 'us', histogram, product = 'P
     title: `Amazon.com: Customer reviews: ${product}`,
     body: `
 <h1 data-hook="product-link">${esc(product)}</h1>
-<div id="cm_cr-product_info">${histogramHtml(histogram)}</div>
+<div id="cm_cr-product_info">${histogramHtml(histogram, locale)}</div>
 <div id="cm_cr-review_list" class="a-section a-spacing-none review-views celwidget"><ul role="list">${reviews.map((r, i) => reviewAllReviews(r, i, locale)).join('\n')}</ul></div>`,
   });
 }
@@ -238,9 +242,39 @@ const aeInternational = [
   { author: 'Aoife', stars: 5, date: '2026-06-30', verified: true, country: 'Ireland', title: 'As described', body: 'Matches the listing. Delivery took one day and it charges both my tablet and my phone.' },
 ];
 
+const deReviews = [
+  { author: 'Jana K.', stars: 5, date: '2024-09-14', verified: true, title: 'Leise und schnell', body: 'Der Wasserkocher ist sehr leise und das Wasser kocht in etwa vier Minuten. Die Abschaltung funktioniert zuverlässig.' },
+  { author: 'M. Weber', stars: 4, date: '2024-08-02', verified: true, title: 'Gut, aber der Griff wird warm', body: 'Er heizt schnell und tropft nicht beim Ausgießen. Der Griff wird oben etwas warm, sonst bin ich zufrieden.' },
+  { author: 'Lukas', stars: 5, date: '2024-07-21', verified: true, title: 'Top', body: 'Sehr gut, schnelle Lieferung und gut verpackt.' },
+  { author: 'Anna', stars: 2, date: '2024-06-30', verified: true, title: 'Schaltet nicht mehr ab', body: 'Nach sechs Wochen hat die automatische Abschaltung nicht mehr funktioniert. Der Verkäufer hat ihn aber schnell ersetzt.' },
+  { author: 'Chris', stars: 5, date: '2024-05-11', verified: true, title: 'Nice kettle', body: 'Bought it while living in Berlin. It boils quickly and the 1.7 litre size is enough for a pot of tea.' },
+  { author: 'Sophie', stars: 5, date: '2024-04-03', verified: false, title: 'Super', body: 'Ich bin sehr zufrieden mit dem Produkt und würde es wieder kaufen.' },
+  { author: 'Tobias', stars: 3, date: '2024-02-19', verified: true, title: 'In Ordnung', body: 'Er macht was er soll, ist aber lauter als mein alter Wasserkocher.' },
+  { author: 'Eva', stars: 5, date: '2024-01-08', verified: true, title: 'Zuverlässig', body: 'Nach einem Jahr noch kein Rost und der Filter hält den Kalk gut zurück.' },
+];
+
 const H_KETTLE = { avg: 4.4, total: 2318, pct: { 5: 68, 4: 15, 3: 7, 2: 4, 1: 6 } };
 const H_EARBUDS = { avg: 4.6, total: 5412, pct: { 5: 81, 4: 8, 3: 4, 2: 2, 1: 5 } };
 const H_RAILS = { avg: 4.2, total: 1873, pct: { 5: 52, 4: 24, 3: 11, 2: 6, 1: 7 } };
+
+// Generic shop pages (not Amazon) for the toolbar button. Invented shop, items and reviews.
+const shopReviews = [
+  { author: 'Rowan', stars: 5, date: '2025-03-02', title: 'Warm down to minus five', body: 'Used it on three autumn trips. Warm down to about minus five with a liner, and it packs smaller than my old one.' },
+  { author: 'Ines B.', stars: 4, date: '2025-04-11', title: 'Zip snags', body: 'Comfortable and warm, but the side zip snags on the draft tube unless you hold it flat.' },
+  { author: 'K. Mensah', stars: 2, date: '2025-05-20', title: 'Seam came loose', body: 'A seam at the foot box came loose after six nights. The shop replaced it, but I expected better stitching.' },
+  { author: 'Dev', stars: 5, date: '2025-06-01', title: 'Best sleeping bag', body: 'This is the best sleeping bag I have ever owned, it is warm and light and packs down small, highly recommend it to everyone.' },
+  { author: 'Max', stars: 5, date: '2025-06-01', title: 'Best bag ever', body: 'This is the best sleeping bag I have ever owned, it is warm and light and packs down small, I highly recommend it to everyone.' },
+  { author: 'Pat', stars: 5, date: '2025-06-02', title: 'Free for review', body: 'I got this sleeping bag for free in exchange for an honest review. It is warm and the hood fits well.' },
+  { author: 'Lou', stars: 4, date: '2025-07-15', title: 'Roomy', body: 'Roomy enough to turn over in. The compression sack straps are thin and one tore on the second trip.' },
+  { author: 'Mira', stars: 3, date: '2025-08-30', title: 'Runs cold for me', body: 'I sleep cold and needed a fleece liner at plus three, so take the comfort rating with a pinch of salt.' },
+];
+const SHOP_CSS = '<style>body{font-family:Arial,sans-serif;margin:0;color:#222} header{background:#24543a;color:#fff;padding:14px 24px;font-weight:700} main{display:flex;gap:32px;padding:24px;max-width:1200px} .gallery{width:380px;height:300px;background:#e6ece8;border-radius:8px} .info{flex:1} .reviews{max-width:720px;margin:0 24px 40px 440px} .rv{border-bottom:1px solid #ddd;padding:10px 0} .rv b{display:block}</style>';
+function shopPage({ title, head = '', body }) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>${SHOP_CSS}${head}</head><body><header>Example Outdoor Shop (synthetic)</header>${body}</body></html>`;
+}
+const shopTop = (name) => `<main><div class="gallery"></div><div class="info"><h1>${esc(name)}</h1><p>Synthetic product page on a made-up shop, for testing FiveStarSift's toolbar button on sites other than Amazon.</p></div></main>`;
+const visibleReviews = (list) => `<section class="reviews"><h2>Reviews</h2>${list.map((r) => `<div class="rv"><b>${'★'.repeat(r.stars)} ${esc(r.title)}</b><span>${esc(r.author)}, ${r.date}</span><p>${esc(r.body)}</p></div>`).join('')}</section>`;
+const jsonLd = (obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
 
 const files = {
   'product-page-us.html': productPage(productReviews, { histogram: H_KETTLE, product: 'Example Electric Kettle 1.7L (synthetic)' }),
@@ -254,6 +288,37 @@ const files = {
 <div id="customerReviews"><h2>Customer reviews</h2><div>No customer reviews</div><a href="#">Write a customer review</a></div>`,
   }),
 };
+
+files['product-page-de.html'] = productPage(deReviews, { locale: 'de', histogram: H_KETTLE, product: 'Beispiel-Wasserkocher 1,7 L (synthetisch, amazon.de)' });
+// A "See more reviews" page whose list container we don't recognise (served at /portal/customer-reviews/ in the tests).
+files['portal-reviews-unknown-container.html'] = files['all-reviews-suspicious.html'].replace('id="cm_cr-review_list"', 'id="cr-portal-list-v3"');
+
+files['schema-jsonld.html'] = shopPage({
+  title: 'Example Down Sleeping Bag | Example Outdoor Shop',
+  head: jsonLd({ '@context': 'https://schema.org', '@graph': [
+    { '@type': 'Organization', name: 'Example Outdoor Shop' },
+    { '@type': 'Product', name: 'Example Down Sleeping Bag -5°C (synthetic)',
+      aggregateRating: { '@type': 'AggregateRating', ratingValue: '4.6', bestRating: '5', reviewCount: '214' },
+      review: shopReviews.map((r) => ({ '@type': 'Review', author: { '@type': 'Person', name: r.author }, datePublished: r.date, name: r.title, reviewBody: r.body, reviewRating: { '@type': 'Rating', ratingValue: r.stars, bestRating: 5 } })) },
+  ] }),
+  body: shopTop('Example Down Sleeping Bag -5°C (synthetic)') + visibleReviews(shopReviews),
+});
+files['schema-microdata.html'] = shopPage({
+  title: 'Example Trekking Poles | Example Outdoor Shop',
+  body: `<div itemscope itemtype="https://schema.org/Product">${shopTop('Example Carbon Trekking Poles (synthetic)').replace('<h1>', '<h1 itemprop="name">')}
+<div itemprop="aggregateRating" itemscope itemtype="https://schema.org/AggregateRating"><meta itemprop="ratingValue" content="8.6"><meta itemprop="bestRating" content="10"><meta itemprop="reviewCount" content="57"></div>
+<section class="reviews"><h2>Reviews</h2>${shopReviews.slice(0, 5).map((r) => `<div class="rv" itemprop="review" itemscope itemtype="https://schema.org/Review"><b itemprop="name">${esc(r.title)}</b><span itemprop="author" itemscope itemtype="https://schema.org/Person"><span itemprop="name">${esc(r.author)}</span></span> <time itemprop="datePublished" datetime="${r.date}">${r.date}</time><span itemprop="reviewRating" itemscope itemtype="https://schema.org/Rating"><meta itemprop="ratingValue" content="${r.stars * 2}"><meta itemprop="bestRating" content="10"></span><p itemprop="reviewBody">${esc(r.body)}</p></div>`).join('')}</section></div>`,
+});
+files['schema-aggregate-only.html'] = shopPage({
+  title: 'Example Camping Stove | Example Outdoor Shop',
+  head: jsonLd({ '@context': 'https://schema.org', '@type': 'Product', name: 'Example Camping Stove (synthetic)', aggregateRating: { '@type': 'AggregateRating', ratingValue: 4.3, reviewCount: 1280 } }),
+  body: shopTop('Example Camping Stove (synthetic)') + '<section class="reviews"><h2>Reviews</h2><p>Reviews load when you click "Show reviews".</p></section>',
+});
+files['schema-none.html'] = shopPage({
+  title: 'Example Tent | Example Outdoor Shop',
+  head: jsonLd({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [] }) + '<script type="application/ld+json">{ not valid json </script>',
+  body: shopTop('Example Two-Person Tent (synthetic)') + visibleReviews(shopReviews.slice(0, 3)) + '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'ClaimReview', claimReviewed: 'Tents are waterproof', reviewRating: { ratingValue: 2, bestRating: 5 } }) + '</script>',
+});
 
 // Layout-changed variants: what a redesign could look like.
 files['layout-changed-hooks-renamed.html'] = files['product-page-us.html'].replace(/data-hook="(review-body|cmps-review-star-rating|review-date|review-title|avp-badge-linkless)"/g, 'data-testid="$1"').replace(/a-star-(\d)/g, 'rating-$1');

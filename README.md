@@ -1,12 +1,12 @@
 # FiveStarSift
 
-An open-source Chrome extension (Manifest V3) that looks at the Amazon reviews **already on the page you are viewing** and explains suspicious signals in plain language, with links to example reviews. It runs entirely in your browser: no server, no account, no paid APIs, no data sent anywhere.
+An open-source browser extension (Manifest V3, Chrome and Firefox) that looks at the reviews **already on the page you are viewing** and explains suspicious signals in plain language, with links to example reviews. On Amazon it runs by itself; on any other site it runs only when you click its toolbar button. It runs entirely in your browser: no server, no account, no paid APIs, no data sent anywhere.
 
 FiveStarSift describes signals, not verdicts. It never says a review is fake. Many signals also fire on genuine reviews, and the validation numbers below show how weak some of them are.
 
 Not affiliated with Amazon.
 
-> Status: v0.2, private, unpublished. Not on the Chrome Web Store.
+> Status: v0.3, private, unpublished. Not on the Chrome Web Store or Firefox Add-ons.
 
 ## Screenshots
 
@@ -20,6 +20,20 @@ These are rendered on **synthetic test pages** (invented products and reviews th
 |---|---|
 | ![Signals](docs/screenshot-signals.png) | ![Couldn't read reviews](docs/screenshot-cant-read.png) |
 
+| amazon.de: reviews not in English are said so up front | Another site, toolbar button: schema.org reviews | Another site with no machine-readable reviews | Phone width (380px) |
+|---|---|---|---|
+| ![Not in English](docs/screenshot-not-english.png) | ![Other site](docs/screenshot-other-site.png) | ![No machine-readable reviews](docs/screenshot-other-site-none.png) | ![380px wide](docs/screenshot-phone-380.png) |
+
+## Platforms
+
+| Browser | Status |
+|---|---|
+| Chrome, Edge, Brave, Opera on Windows, macOS, Linux | Supported: load `dist/` unpacked. Developed and checked in Chrome on Windows; the others are Chromium browsers that load the same folder but haven't been tried. |
+| Firefox desktop (140+) | Supported: `npm run build:firefox`, then load `dist-firefox/`. Mozilla's `addons-linter` passes with no errors or warnings. Not yet loaded in a real Firefox. |
+| Firefox for Android (142+) | Same `dist-firefox/` build; the panel fits a 380px-wide screen (see the screenshot). Not tried on a phone; a temporary install there needs `web-ext` and USB debugging. |
+| Chrome for Android | Not possible: Chrome for Android doesn't run extensions, and Google has said it has no plans to add them. |
+| Safari (macOS, iOS, iPadOS) | Not yet (needs a Mac and an Apple developer account). |
+
 ## Install (developer mode)
 
 1. Install Node.js 20 or later and Git.
@@ -30,12 +44,34 @@ These are rendered on **synthetic test pages** (invented products and reviews th
    npm install
    npm run build
    ```
-   This creates a `dist` folder containing `manifest.json`, `content.js`, `background.js` and `icons/`.
-3. In Chrome, go to `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked**, and choose the `dist` folder.
-4. Open an Amazon product page on amazon.com, .co.uk, .ca, .com.au, .in or .ae, using the site in **English** (v0.2 can't read Arabic or other non-English page text). A small **FiveStarSift** pill sits at the bottom left. Scroll down to the reviews and the panel opens beside them (or click the pill). **Hide** turns it back into the pill for the rest of the browser session.
-5. After pulling changes, run `npm run build` again and click the reload icon on the FiveStarSift card in `chrome://extensions`, then reload the Amazon tab.
+   This creates a `dist` folder containing `manifest.json`, `content.js`, `ondemand.js`, `background.js` and `icons/`.
+3. In Chrome (or Edge, Brave, Opera), go to `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked**, and choose the `dist` folder. Pin the FiveStarSift icon from the puzzle-piece menu so the toolbar button is visible.
+4. Open an Amazon product page on any of the storefronts listed under [Where it works](#where-it-works). A small **FiveStarSift** pill sits at the bottom left. Scroll down to the reviews and the panel opens beside them (or click the pill). **Hide** turns it back into the pill for the rest of the browser session.
+5. On any other site, click the FiveStarSift toolbar button to check that page.
+6. After pulling changes, run `npm run build` again and click the reload icon on the FiveStarSift card in `chrome://extensions`, then reload the tab.
 
-## Where it appears
+**Firefox:** run `npm run build:firefox`, go to `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and choose `dist-firefox/manifest.json`. It stays loaded until Firefox restarts. If the pill doesn't appear on Amazon, open `about:addons` → FiveStarSift → **Permissions** and check that the Amazon sites are allowed (Firefox lets you switch site access off per extension; the toolbar button works either way).
+
+## Where it works
+
+- **Amazon, automatically.** Product pages (`/dp/`, `/gp/product/`), "See more reviews" pages (`/product-reviews/` and `/portal/customer-reviews/`) on 21 storefronts: amazon.com, .co.uk, .ca, .com.au, .in, .ae, .sa, .eg, .de, .fr, .it, .es, .nl, .se, .pl, .com.tr, .co.jp, .com.mx, .com.br, .sg and .com.be. The list is in [`src/stores.js`](src/stores.js).
+- **Amazon in other languages.** The stars, star breakdown and "Verified Purchase" badges are read in every storefront's language. The wording checks (near-duplicates, incentive phrases, rating vs text, generic reviews) only understand English, so reviews in other languages are left out of them, and the panel says so right under the headline: "7 of 8 reviews aren't in English…", and the headline adds "(wording checked in 1 of 8)". If none are in English, the headline itself says **"Wording not checked: none of the 8 visible reviews are in English"**, and so does the pill. Review dates are read in English only, so on other storefronts the burst check is usually listed under "Couldn't check".
+- **Any other website, one click.** Click the FiveStarSift toolbar button and it reads the reviews the page publishes as schema.org data (`Review` and `AggregateRating`, in JSON-LD or microdata: the structured data shops add for search engines). It doesn't guess reviews from the page's layout: if there is none, it says **"No machine-readable reviews on this page"**. If there's only an overall rating, it says so and checks nothing. Sites usually publish only a handful of reviews this way, often without dates or verified-purchase flags, so expect "low confidence" and more under "Couldn't check". It never runs on a site you haven't clicked it on, and browser pages and extension stores are off limits.
+
+### Sites checked for schema.org reviews (December 2026)
+
+Each page was opened once; the results come from [`scripts/check-schema-sites.mjs`](scripts/check-schema-sites.mjs) run on the saved structured data (kept locally in the git-ignored `test/fixtures/real-web/`).
+
+| Site | What it publishes | FiveStarSift shows |
+|---|---|---|
+| Allrecipes (recipe) | 20 reviews with dates + overall rating | 20 reviews read, no suspicious signals, medium confidence; unverified check skipped (no purchase flags) |
+| Best Buy (product) | 5 reviews without dates + overall rating | 5 reviews read, no suspicious signals, low confidence; burst and unverified checks skipped |
+| IMDb (film) | 1 review + overall rating (out of 10, shown as 4.65 out of 5) | 1 review read, low confidence; most checks need more reviews |
+| Apple App Store, Google Play, IKEA, Goodreads, Rotten Tomatoes | Overall rating only | the overall rating, nothing to check |
+| BBC Good Food (recipe), GitHub, Wikipedia | No reviews or ratings in schema.org | "No machine-readable reviews on this page" |
+| Trustpilot, Yelp | Not checked: both refused the page to an automated check (Yelp showed a bot check) | — |
+
+## Where it appears on Amazon
 
 - **On page load it's a pill, never a panel.** It sits at the bottom left, away from the price and Add to Cart, and its label gives the result: "FiveStarSift · 2 signals", "FiveStarSift · no signals, low confidence", "FiveStarSift · no reviews", or, in red, "FiveStarSift · couldn't read reviews".
 - **It opens by itself only when the reviews section scrolls into view**, and only once per page. On pages with no reviews it never opens by itself. Clicking the pill always opens it.
@@ -58,7 +94,8 @@ In this order:
 - **Suspicious signals.** Each one has a short explanation, a tag saying whether it **lowers the adjusted rating** or is **information only**, and **Examples** buttons that scroll to and highlight those reviews on the page.
 - **Rating.** The adjusted rating (visible reviews only) is shown only when it differs from Amazon's average by 0.1 or more after rounding. Otherwise the panel says **"Rating unchanged"**. Only reviews flagged for **near-duplicate wording** or **incentivised phrases** can move it; the other four signals are information only.
 - **Disclosed.** Amazon Vine reviews (labelled "Vine Customer Review of Free Product") are listed separately and not counted as suspicious.
-- **Couldn't check.** Signals that could not be evaluated, and why, including how many reviews aren't in English (the wording checks are English-only). Nothing is silently skipped.
+- **Not in English.** If some visible reviews aren't in English, a grey note right under the headline says how many and that the wording checks skipped them.
+- **Couldn't check.** Signals that could not be evaluated, and why. Nothing is silently skipped.
 
 To include more reviews, open "See more reviews" yourself. FiveStarSift reads those pages only when you open them; it never loads pages or makes requests on its own.
 
@@ -92,12 +129,11 @@ Four amazon.ae product pages saved in December 2026 (kept locally in the git-ign
 
 "Reviews on page" is an independent count of review blocks, dates and star icons in the whole saved document; all three matched the parser on every page. amazon.ae uses newer markup (`reviewTitle`, `reviewRichContentContainer`, and a separate "Top reviews from other countries" list); a synthetic copy of that structure (`test/fixtures/synthetic/product-page-ae.html`) keeps it under test in the repo.
 
-### Untested in v0.2
+### Untested in v0.3
 
-- **"See more reviews" (all-reviews) pages on every store.** The parser supports them (`#cm_cr-review_list`), but only against synthetic pages built from older markup. No real all-reviews page has been saved and checked, and on amazon.ae they likely use the newer markup too.
-- **Product pages on amazon.com, .co.uk, .ca, .com.au and .in.** Only amazon.ae product pages have been checked against real saved pages.
-- **The extension running in real Chrome.** All real-page checks so far ran the extension's code on saved pages with jsdom; loading it unpacked in Chrome on live pages has not been done yet.
-- **Amazon in Arabic or other non-English interface languages.** Not checked on real pages. Dates won't parse (the burst check is then skipped and reported under "Couldn't check"), and Amazon's star breakdown may not be read; "Verified Purchase" badges are recognised by their element, not their text, so they should still work.
+- **"See more reviews" pages.** On amazon.ae these open at `/portal/customer-reviews/…`; FiveStarSift now runs there, and if the usual review-list container (`#cm_cr-review_list`) is missing it reads the reviews from wherever they are on the page. That's tested only on synthetic pages: no real "See more reviews" page has been saved and checked yet.
+- **Product pages on every store except amazon.ae.** Only amazon.ae product pages have been checked against real saved pages (and live in Chrome). The other 20 storefronts are matched and their languages handled, but checked only on synthetic pages (an amazon.de one is in the repo).
+- **Firefox.** The build passes Mozilla's linter but hasn't been loaded in a real Firefox yet. In Firefox, **Hide** may last only for the current page instead of the browser session (Firefox's support for content scripts reading `storage.session` is unclear), and it falls back to that rather than storing anything on disk.
 
 ## When Amazon's layout changes
 
@@ -163,8 +199,8 @@ These datasets are about half fake, far more than a real Amazon page, so **preci
     - Ott = reviews written to order by crowd workers;
     - Yelp = Yelp's own filter.
 - **Parser accuracy over time:** it is checked only against synthetic pages and pages you save yourself (`test/fixtures/real/`). Amazon's markup will drift.
-- **Non-English text:** the wording checks only understand English. Reviews mostly in a non-Latin script (e.g. Arabic on amazon.ae) are counted and reported in "Couldn't check"; reviews in other Latin-script languages (Spanish, French…) are not detected and get English-only checks.
-- **Non-English storefronts:** not supported. Dates in other languages are reported as unreadable rather than guessed.
+- **Non-English text:** the wording checks only understand English, so non-English reviews are left out of them and the panel says how many. Language is detected from script and common function words (`src/language.js`); on the English Salminen and Ott corpora it wrongly calls 36 of 42,032 reviews non-English (0.09%, mostly ones actually in Spanish), so a very few English reviews may be skipped.
+- **Non-English dates:** reported as unreadable rather than guessed, so the burst check is skipped on most non-English storefronts.
 
 ### Credits and licences for the data
 
@@ -178,20 +214,25 @@ These datasets are about half fake, far more than a real Amazon page, so **preci
 
 ## Privacy
 
-- **Reads only the page you're on.** The content script runs only on Amazon product pages (`/dp/`, `/gp/product/`) and all-reviews pages (`/product-reviews/`) on the six storefronts listed in [`extension/manifest.json`](extension/manifest.json). It reads reviews that Amazon has already rendered.
+- **Reads only the page you're on.** The content script runs automatically only on Amazon product and "See more reviews" pages on the 21 storefronts listed in [`extension/manifest.json`](extension/manifest.json). It reads reviews that Amazon has already rendered.
+- **Other sites only when you click.** On any other page nothing from FiveStarSift runs until you click its toolbar button. The click gives it temporary access to that one tab (`activeTab`), and it then injects its reader with `scripting.executeScript`. The access ends when you leave the page. The reader only parses the schema.org data in the page; it never runs the page's scripts.
 - **Sends nothing.** No `fetch`, XHR, WebSocket or beacon calls, no analytics, no remote code. A test ([`test/privacy.test.js`](test/privacy.test.js)) fails the build if any of these appear in the source or in the built bundle, including the bundled third-party code.
 - **Stores one setting, in memory only.** Whether you pressed **Hide**, kept in `chrome.storage.session`. Chrome holds it in memory, never writes it to disk and clears it when Chrome closes, and Amazon's page can't read it. Nothing else is stored: no reviews, results or history, and no cookies, `localStorage`, `sessionStorage`, IndexedDB or `chrome.storage.local`/`sync`.
-- **Asks for one permission: `storage`.** It's needed for that setting, and Chrome shows no install warning for it. There are no `host_permissions`; the content script runs only on the Amazon pages above. A small background script ([`extension/background.js`](extension/background.js)) exists only to let the content script use session storage. The privacy test checks that it makes no other calls.
-- **Never acts on your behalf.** It doesn't load other pages, click "See more reviews", or make requests to Amazon.
-- **Test pages you save stay on your machine.** They live in `test/fixtures/real/`, which is git-ignored because they contain other people's reviews and may show your name or address.
+- **Three permissions: `storage`, `activeTab`, `scripting`.** `storage` is for the Hide setting; `activeTab` and `scripting` let the toolbar button check the current tab after a click. Chrome shows no install warning for any of the three. There are no `host_permissions`, no `optional_permissions` and no `<all_urls>`, so Chrome never shows "Read and change all your data on all websites". The only site access is the Amazon content script, which Chrome lists as access to the Amazon sites; you can see exactly what it has on the extension's **Details** page in `chrome://extensions` (the "Permissions" and "Site access" sections). The background script ([`src/background.js`](src/background.js)) does two things: it lets the content script use session storage, and it injects the reader when you click the button. The privacy test runs it and checks that it injects nothing on install or startup, only into the clicked tab, and makes no other calls.
+- **Never acts on your behalf.** It doesn't load other pages, click "See more reviews", or make requests to Amazon or any other site.
+- **Test pages you save stay on your machine.** They live in `test/fixtures/real/` and `test/fixtures/real-web/`, which are git-ignored because they contain other people's reviews and may show your name or address.
+- **Same rules in Firefox.** The Firefox build uses the same code and the same three permissions, and declares that it collects no data (`data_collection_permissions: none`). The privacy test checks both builds.
 
 ## Development
 
 ```
 npm install
-npm test               # builds, then runs all tests (Vitest + jsdom)
+npm test               # builds both browsers, then runs all tests (Vitest + jsdom)
+npm run build          # Chrome/Edge/Brave/Opera → dist/
+npm run build:firefox  # Firefox → dist-firefox/
 npm run fixtures       # regenerates the synthetic test pages
 node scripts/inspect.mjs test/fixtures/real   # what the parser reads from your saved pages
+node scripts/check-schema-sites.mjs           # what the toolbar button reads from pages in test/fixtures/real-web
 npm run validate       # validation (needs datasets in validation/data/)
 npm run screenshots    # re-renders docs/*.png with your installed Chrome (headless)
 ```
@@ -199,7 +240,11 @@ npm run screenshots    # re-renders docs/*.png with your installed Chrome (headl
 `npm run build` empties `dist/` rather than deleting it, so it works while Chrome has the unpacked extension loaded (deleting the folder fails with EPERM on Windows).
 
 **Layout:**
-- `src/parser.js`: page → reviews
+- `src/content.js` → `src/app.js`: runs on Amazon pages; `src/ondemand.js`: injected on a toolbar click
+- `src/background.js`: the toolbar click; `src/ext.js`: `chrome.*` / `browser.*`
+- `src/parser.js`: Amazon page → reviews; `src/schema.js`: schema.org data → reviews
+- `src/stores.js`: the Amazon storefronts and URL patterns; `scripts/manifest.mjs` builds both manifests from them
+- `src/language.js`: is a review in English?
 - `src/signals/`: the six signals
 - `src/analyze.js`: adjusted rating
 - `src/panel.js`: the UI

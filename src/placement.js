@@ -64,18 +64,22 @@ function freeGaps(avoid, viewportWidth, minWidth) {
   return gaps.filter((g) => g.right - g.left - 2 * GAP >= minWidth).sort((a, b) => (b.right - b.left) - (a.right - a.left));
 }
 
+// Phone-width screens (Firefox for Android): the panel uses the full width.
+export const PHONE_MAX_WIDTH = 500;
+const defaultWidth = (vw) => (vw < PHONE_MAX_WIDTH ? vw - 2 * GAP : PANEL_WIDTH);
+
 export function cornerPlacement(viewportWidth, viewportHeight, opts = {}) {
   return {
     side: 'corner',
     left: GAP,
-    width: Math.max(160, Math.min(opts.width || PANEL_WIDTH, viewportWidth - 2 * GAP)),
+    width: Math.max(160, Math.min(opts.width || defaultWidth(viewportWidth), viewportWidth - 2 * GAP)),
     maxHeight: Math.floor(viewportHeight * 0.7),
     bottom: opts.bottom || PANEL_BOTTOM,
   };
 }
 
 export function choosePlacement(reviewRects, viewportWidth, opts = {}) {
-  const width = opts.width || PANEL_WIDTH;
+  const width = opts.width || defaultWidth(viewportWidth);
   const min = opts.minWidth || MIN_WIDTH;
   const vh = opts.viewportHeight || 800;
   const bottom = opts.bottom || PANEL_BOTTOM;

@@ -25,6 +25,20 @@ export const S = {
   pillCantRead: "FiveStarSift · couldn't read reviews",
   pillNoReviews: 'FiveStarSift · no reviews',
   ratingUnchanged: 'Rating unchanged',
+  // Reviews not in English: said up front, right under the headline.
+  notEnglishSome: (k, n) => `${k} of ${n} reviews ${k === 1 ? "isn't" : "aren't"} in English. The wording checks (near-duplicates, incentive phrases, rating vs text, generic reviews) only read English, so they skipped ${k === 1 ? 'it' : 'them'}.`,
+  notEnglishAll: (n) => `None of the ${n} visible reviews ${n === 1 ? 'is' : 'are'} in English, so the wording checks (near-duplicates, incentive phrases, rating vs text, generic reviews) couldn't run. Only the burst and unverified-purchase checks read other languages.`,
+  wordingChecked: (english, n) => ` (wording checked in ${english} of ${n})`,
+  verdictNoEnglish: (n) => `Wording not checked: none of the ${n} visible review${n === 1 ? ' is' : 's are'} in English`,
+  // Other websites (toolbar button).
+  noSchema: 'No machine-readable reviews on this page',
+  noSchemaBody: "FiveStarSift reads reviews on other sites only when the page publishes them in schema.org format (the structured data used by search engines). This page doesn't, so there is nothing to check. It doesn't guess reviews from the page's layout.",
+  aggregateOnly: (avg, count) => `This page publishes an overall rating${avg != null ? ` (${avg.toFixed(1)} out of 5` : ''}${count ? `${avg != null ? ', ' : ' ('}${count.toLocaleString('en')} ratings` : ''}${avg != null || count ? ')' : ''}, but no individual reviews in machine-readable form, so there is nothing to check.`,
+  schemaSource: (n) => `Read from this page's schema.org data (${n} review${n === 1 ? '' : 's'}). Sites often publish only some of their reviews this way.`,
+  pageShows: (avg) => `the page shows ${avg.toFixed(1)}`,
+  cantRunHere: "FiveStarSift can't run on this page.",
+  pillNoSchema: 'FiveStarSift · no machine-readable reviews',
+  pillNoEnglish: 'FiveStarSift · wording not checked (not English)',
   visibleShows: (avg) => `visible reviews average ${avg.toFixed(1)}`,
   notCheckedHeading: "Couldn't check:",
   examples: 'Examples:',
@@ -53,17 +67,17 @@ export const SIGNAL_TEXT = {
   duplicate: {
     name: 'Near-duplicate wording',
     explain: (r) => `${r.detail.pairs} pair${r.detail.pairs === 1 ? '' : 's'} of reviews share most of their wording (${Math.round(r.detail.maxSimilarity * 100)}% overlap at most). Independent buyers rarely write the same sentences.`,
-    notApplicable: { few: 'Duplicate check needs at least 2 reviews with 6 or more words.' },
+    notApplicable: { few: 'Duplicate check needs at least 2 reviews with 6 or more words.', language: 'Duplicate check skipped: too few of the visible reviews are in English.' },
   },
   incentive: {
     name: 'Incentivised-review wording',
     explain: (r) => `${r.flaggedIds.length} review${r.flaggedIds.length === 1 ? ' mentions' : 's mention'} getting the product free or discounted in exchange for a review, without Amazon's Vine label. Amazon's rules ban this outside Vine.`,
-    notApplicable: {},
+    notApplicable: { language: 'Incentive-phrase check skipped: none of the visible reviews are in English.' },
   },
   mismatch: {
     name: "Star rating doesn't match the text",
     explain: (r) => `${r.flaggedIds.length} review${r.flaggedIds.length === 1 ? '' : 's'} give a rating that contradicts the tone of the text (for example 5 stars with clearly negative wording). This can mean a rating was padded, though sarcasm and mixed reviews also trip it.`,
-    notApplicable: { few: 'Rating/text check needs reviews with at least 5 words.' },
+    notApplicable: { few: 'Rating/text check needs reviews with at least 5 words.', language: 'Rating/text check skipped: too few of the visible reviews are in English.' },
   },
   unverified: {
     name: 'Many 5-star reviews from unverified purchases',
@@ -71,11 +85,12 @@ export const SIGNAL_TEXT = {
     notApplicable: {
       few: 'Unverified check needs at least 5 visible 5-star reviews (excluding Vine).',
       badges: 'Unverified check skipped: "Verified Purchase" badges could not be read.',
+      schema: "Unverified check skipped: this site's review data doesn't say who bought the item.",
     },
   },
   shortGeneric: {
     name: 'Very short, generic reviews',
     explain: (r) => `${r.flaggedIds.length} of ${r.detail.n} visible reviews are a few generic words ("great product", "works as described") with nothing specific about the item. Plenty of real buyers write like this; a high share is still worth a look.`,
-    notApplicable: {},
+    notApplicable: { language: 'Generic-review check skipped: none of the visible reviews are in English.' },
   },
 };

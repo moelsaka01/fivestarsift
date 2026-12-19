@@ -10,6 +10,10 @@
 // and never shows a rating in those cases.
 
 import { parseReviewDate } from './dates.js';
+import { looksEnglish, isMostlyLatin } from './language.js';
+import { isReviewListPath } from './stores.js';
+
+export { isMostlyLatin };
 
 // Selector lists are tried in order. Update these (and the fixtures) when
 // Amazon changes its markup.
@@ -30,21 +34,34 @@ export const SELECTORS = {
   histogram: ['#histogramTable'],
 };
 
-const NO_REVIEWS_TEXT = /no customer reviews|there are 0 customer reviews|no reviews yet|be the first to review/i;
+// "No reviews" wording inside a recognised reviews section, on the storefront languages.
+const NO_REVIEWS_TEXT = /no customer reviews|there are 0 customer reviews|no reviews yet|be the first to review|keine kundenrezensionen|aucun commentaire client|nessuna recensione|no hay opiniones|geen klantrecensies|geen klantbeoordelingen|inga kundrecensioner|brak recenzji|değerlendirme yok|カスタマーレビューはありません|nenhuma avaliação|لا توجد مراجعات/i;
+// "4.0 out of 5 stars" and its translations on the other storefronts:
+// "4,0 von 5 Sternen", "4,0 sur 5 étoiles", "4,0 su 5 stelle", "4,0 de 5 estrellas",
+// "4,0 van 5 sterren", "4,0 av 5 stjärnor", "4,0 na 5 gwiazdek", "5 üzerinden 4,0",
+// "5つ星のうち4.0", "4,0 de 5 estrelas". Japanese and Turkish put the 5 first.
+const OUT_OF_5 = [
+  /(\d(?:[.,]\d)?)\s*(?:out of|von|sur|su|de|van|av|na|من)\s*5\b/i,
+  /5\s*(?:つ星のうち|üzerinden)\s*(\d(?:[.,]\d)?)/i,
+];
+export function readOutOf5(text) {
+  for (const re of OUT_OF_5) {
+    const m = String(text).match(re);
+    if (m) {
+      const v = Number(m[1].replace(',', '.'));
+      if (v >= 1 && v <= 5) return v;
+    }
+  }
+  return null;
+}
+// Star labels in histogram rows: "5 star", "5 Sterne", "5 étoiles", "5 stelle", "5 estrellas", ...
+const STAR_LABEL = /([1-5])\s*(?:stars?|sterne?n?|étoiles?|stelle|estrellas?|sterren|stjärn\w*|gwiazd\w*|yıldız|estrelas?|つ星|نجوم|نجمة)/i;
 const VINE_TEXT = /vine customer review of free product/i;
 // Fraction of reviews allowed to miss a required field before we give up.
 export const MAX_MISSING_FRACTION = 0.2;
 // With this many reviews and zero verified badges, assume the badge selector broke.
 const VERIFIED_SANITY_MIN = 8;
 
-// The wording checks only understand English. A review counts as English when
-// most of its letters are Latin script.
-export function isMostlyLatin(text) {
-  const letters = (String(text).match(/\p{L}/gu) || []).length;
-  if (!letters) return true;
-  const latin = (String(text).match(/[A-Za-z\u00C0-\u024F]/g) || []).length;
-  return latin / letters >= 0.5;
-}
 
 function first(root, list) {
   for (const sel of list) {
@@ -76,8 +93,8 @@ function readStars(reviewEl) {
   const el = first(reviewEl, SELECTORS.stars);
   if (!el) return null;
   const text = cleanText(el) + ' ' + (el.getAttribute('title') || '');
-  const m = text.match(/(\d(?:[.,]\d)?)\s*out of\s*5/i);
-  if (m) return Math.round(Number(m[1].replace(',', '.')));
+  const v = readOutOf5(text);
+  if (v !== null) return Math.round(v);
   const cls = (el.getAttribute('class') || '').match(/a-star-(?:mini-)?(\d)/);
   return cls ? Number(cls[1]) : null;
 }
@@ -124,8 +141,7 @@ export function readHistogram(doc) {
   const ratingEl = first(doc, SELECTORS.ratingOutOf);
   if (ratingEl) {
     const txt = cleanText(ratingEl) + ' ' + (ratingEl.getAttribute('title') || '');
-    const m = txt.match(/(\d(?:[.,]\d)?)\s*out of\s*5/i);
-    if (m) out.average = Number(m[1].replace(',', '.'));
+    out.average = readOutOf5(txt);
   }
   const totalEl = first(doc, SELECTORS.totalCount);
   if (totalEl) {
@@ -138,7 +154,7 @@ export function readHistogram(doc) {
     const percents = {};
     rows.forEach((row) => {
       const label = [row.getAttribute('aria-label'), ...Array.from(row.querySelectorAll('[aria-label]')).map((e) => e.getAttribute('aria-label')), cleanText(row)].join(' ');
-      const star = label.match(/([1-5])\s*stars?/i);
+      const star = label.match(STAR_LABEL);
       const pct = parsePercent(label);
       if (star && pct !== null && percents[star[1]] === undefined) percents[star[1]] = pct;
     });
@@ -151,11 +167,23 @@ export function readHistogram(doc) {
   return out.average === null && out.percents === null && out.total === null ? null : out;
 }
 
+function commonAncestor(els) {
+  if (!els.length) return null;
+  let node = els.length === 1 ? els[0].parentElement : els[0];
+  while (node && !els.every((e) => node.contains(e))) node = node.parentElement;
+  return node;
+}
+
 export function parsePage(doc) {
-  const allReviewsRoot = first(doc, SELECTORS.allReviewsRoot);
+  const onReviewList = isReviewListPath(doc.location && doc.location.pathname);
+  let allReviewsRoot = first(doc, SELECTORS.allReviewsRoot);
+  // On a "See more reviews" URL whose list container we don't recognise (e.g.
+  // a new layout), fall back to the nearest element holding all the review
+  // items. Review items have their own stable markers; only used on those URLs.
+  if (!allReviewsRoot && onReviewList) allReviewsRoot = commonAncestor(all(doc, SELECTORS.review));
   const roots = allReviewsRoot ? [allReviewsRoot] : SELECTORS.productRoot.map((sel) => doc.querySelector(sel)).filter(Boolean);
   const root = roots[0] || null;
-  const pageType = allReviewsRoot ? 'all-reviews' : 'product';
+  const pageType = allReviewsRoot || onReviewList ? 'all-reviews' : 'product';
   const histogram = readHistogram(doc);
   // The element whose scrolling into view expands the panel.
   const sectionEl = allReviewsRoot || doc.querySelector('#reviewsMedley') || doc.querySelector('#customerReviews') || root;
@@ -205,13 +233,12 @@ export function parsePage(doc) {
   if (usable.length < reviews.length) problems.push(`Skipped ${reviews.length - usable.length} review(s) whose rating or text could not be read.`);
   const undated = usable.filter((r) => !r.date).length;
   const datesReadable = undated / usable.length <= MAX_MISSING_FRACTION;
-  if (!datesReadable) problems.push('Could not read review dates, so bursts could not be checked.');
+  // (No problem line for unreadable dates: the burst check itself says it was skipped and why.)
   const verifiedReadable = !(usable.length >= VERIFIED_SANITY_MIN && !usable.some((r) => r.verified));
   if (!verifiedReadable) problems.push('No "Verified Purchase" badges could be read, so the unverified-review check was skipped.');
   if (!histogram) problems.push("Couldn't read Amazon's star breakdown; using the visible reviews' average as the baseline.");
-  usable.forEach((r) => { r.english = isMostlyLatin(`${r.title} ${r.body}`); });
-  const nonEnglish = usable.filter((r) => !r.english).length;
-  if (nonEnglish) problems.push(`${nonEnglish} of ${usable.length} review${usable.length === 1 ? '' : 's'} ${nonEnglish === 1 ? "isn't" : "aren't"} in English, so the wording checks (duplicates, incentive phrases, rating vs text, generic reviews) skipped them.`);
+  // Shown prominently by the panel (not in this list) and enforced by the signals.
+  usable.forEach((r) => { r.english = looksEnglish(`${r.title} ${r.body}`); });
 
   return {
     ...base,

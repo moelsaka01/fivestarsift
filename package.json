@@ -1,16 +1,17 @@
 {
   "name": "fivestarsift",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Open-source, fully local browser extension that explains suspicious signals in the Amazon reviews you are already looking at.",
   "private": true,
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "test": "npm run build && vitest run",
+    "build": "node scripts/manifest.mjs && node scripts/build.mjs",
+    "test": "npm run build && npm run build:firefox && vitest run",
     "fixtures": "node test/fixtures/make-synthetic.mjs",
     "validate": "node validation/run.mjs",
-    "screenshots": "npm run build && node scripts/screenshots.mjs"
+    "screenshots": "npm run build && node scripts/screenshots.mjs",
+    "build:firefox": "node scripts/build.mjs firefox"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

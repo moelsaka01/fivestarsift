@@ -15,14 +15,20 @@ const CHROME = process.env.CHROME_PATH || [
 ].find(existsSync);
 if (!CHROME) throw new Error('Chrome not found; set CHROME_PATH');
 
-const bundle = readFileSync('dist/content.js', 'utf8');
-// [fixture, output, width, height, { click: click the pill after load }]
+const bundles = { content: readFileSync('dist/content.js', 'utf8'), ondemand: readFileSync('dist/ondemand.js', 'utf8') };
+// [fixture, output, width, height, { click: click the pill after load, ondemand: as if the toolbar button was clicked }]
 const shots = [
   ['product-page-us.html', 'screenshot-page-load-pill.png', 1280, 800, {}],
   ['product-page-us.html', 'screenshot-click-at-top.png', 1280, 800, { click: true }],
   ['product-page-us.html', 'screenshot-product-low-confidence.png', 1280, 1500, {}],
   ['all-reviews-suspicious.html', 'screenshot-signals.png', 1400, 1900, {}],
   ['layout-changed-section-renamed.html', 'screenshot-cant-read.png', 1280, 800, {}],
+  ['product-page-de.html', 'screenshot-not-english.png', 1280, 1500, {}],
+  ['schema-jsonld.html', 'screenshot-other-site.png', 1280, 1000, { ondemand: true }],
+  ['schema-none.html', 'screenshot-other-site-none.png', 1280, 700, { ondemand: true }],
+  // Headless Chrome won't make a window narrower than ~500px, so the phone shot
+  // renders the page in a 380px-wide iframe: a real 380px viewport.
+  ['schema-jsonld.html', 'screenshot-phone-380.png', 380, 800, { ondemand: true, frame: true }],
 ];
 const clickPill = '<script>setTimeout(() => document.getElementById("fivestarsift-host").shadowRoot.querySelector(".pill").click(), 1500)</script>';
 mkdirSync('docs', { recursive: true });
@@ -32,9 +38,14 @@ const banner = '<div style="position:fixed;left:16px;top:12px;background:#fff3cd
 
 for (const [fixture, out, w, h, opts] of shots) {
   const html = readFileSync(join('test/fixtures/synthetic', fixture), 'utf8')
-    .replace('</body>', `${banner}<script>${bundle.replace(/<\/script/gi, '<\\/script')}</script>${opts.click ? clickPill : ''}</body>`);
-  const page = join(work, fixture);
+    .replace('</body>', `${banner}<script>${bundles[opts.ondemand ? 'ondemand' : 'content'].replace(/<\/script/gi, '<\\/script')}</script>${opts.click ? clickPill : ''}</body>`);
+  let page = join(work, fixture);
   writeFileSync(page, html);
+  if (opts.frame) {
+    const wrapper = join(work, `frame-${fixture}`);
+    writeFileSync(wrapper, `<!doctype html><html><body style="margin:0"><iframe src="${fixture}" style="border:0;width:${w}px;height:${h}px;display:block"></iframe></body></html>`);
+    page = wrapper;
+  }
   execFileSync(CHROME, [
     '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
     `--user-data-dir=${join(work, 'profile')}`, `--window-size=${w},${h}`, '--hide-scrollbars',

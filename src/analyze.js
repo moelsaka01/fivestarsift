@@ -47,7 +47,7 @@ export function adjustedRating(reviews, signals, histogram, cfg = CONFIG.rating)
 }
 
 export function analyze(parsed) {
-  if (parsed.status !== 'ok') return { status: parsed.status, reason: parsed.reason, pageType: parsed.pageType };
+  if (parsed.status !== 'ok') return { status: parsed.status, reason: parsed.reason, pageType: parsed.pageType, aggregate: parsed.aggregate || null };
   const ctx = { capabilities: parsed.capabilities, pageType: parsed.pageType };
   const signals = ALL_SIGNALS.map((s) => s.evaluate(parsed.reviews, ctx));
   const n = parsed.reviews.length;
@@ -60,6 +60,7 @@ export function analyze(parsed) {
     histogram: parsed.histogram,
     signals,
     vineCount: parsed.reviews.filter((r) => r.vine).length,
+    nonEnglish: parsed.reviews.filter((r) => r.english === false).length,
     problems: parsed.problems,
     reviews: parsed.reviews,
   };

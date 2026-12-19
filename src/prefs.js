@@ -7,9 +7,10 @@
 
 export const HIDDEN_KEY = 'fivestarsiftHidden';
 
+import { ext } from './ext.js';
+
 function sessionArea() {
-  const c = globalThis.chrome;
-  return c && c.storage && c.storage.session ? c.storage.session : null;
+  return ext && ext.storage && ext.storage.session ? ext.storage.session : null;
 }
 
 export function createPrefs(area = sessionArea()) {
