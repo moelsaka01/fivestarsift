@@ -77,7 +77,7 @@ describe('signals found (synthetic all-reviews page)', () => {
 
   it('summary line, rating line and footer', () => {
     expect(node.querySelector('[data-part="verdict"]').textContent).toBe('6 suspicious signals found');
-    expect(text(node.querySelector('[data-part="rating"]'))).toBe('Rating unchanged · Amazon shows 4.6');
+    expect(text(node.querySelector('[data-part="rating"]'))).toBe('Rating unchanged: the signals moved it by less than 0.1 · Amazon shows 4.6');
     expect(node.querySelector('[data-part="footer"]').textContent).toBe(S.footer);
   });
 });
@@ -302,4 +302,61 @@ describe('in the content script: the theme follows the page', () => {
     app.observer.disconnect();
     app.stopThemeWatch();
   });
+});
+
+// "Counts toward the adjusted rating" on a row and "Rating unchanged" at the
+// bottom must never contradict each other.
+describe('the rating line agrees with the checks', () => {
+  const tags = (node) => Array.from(node.querySelectorAll('.check-detail .tag')).map((t) => t.textContent);
+  const ratingText = (node) => text(node.querySelector('[data-part="rating"]'));
+
+  it('the 20-review page: counted signals fired, but really moved the rating by less than 0.1', () => {
+    const { state, parsed } = stateFor('all-reviews-suspicious.html');
+    const { rating } = state;
+    // Recompute independently: weighted vs plain visible average, shrunk, added to Amazon's 4.6.
+    const reviews = parsed.reviews.filter((r) => r.stars !== null);
+    const plain = reviews.reduce((a, r) => a + r.stars, 0) / reviews.length;
+    const wsum = reviews.reduce((a, r) => a + rating.weights[r.id], 0);
+    const weighted = reviews.reduce((a, r) => a + r.stars * rating.weights[r.id], 0) / wsum;
+    const shift = rating.alpha * (weighted - plain);
+    expect(Object.values(rating.weights).filter((w) => w < 1)).toHaveLength(3);
+    expect(shift).toBeLessThan(0);
+    expect(Math.abs(shift)).toBeLessThan(0.1);
+    expect(rating.baseline + shift).toBeCloseTo(4.55, 2);
+    expect(rating).toMatchObject({ value: 4.6, changed: false });
+
+    const node = renderContent(state, parsed.elements);
+    expect(tags(node).filter((t) => t === S.lowersRating)).toHaveLength(2); // near-duplicates, incentive phrases
+    expect(ratingText(node)).toBe(`${S.ratingUnchangedSmall} · Amazon shows 4.6`);
+  });
+
+  it('no wording promises the rating goes down', () => {
+    expect(S.lowersRating).toBe('Counts toward the adjusted rating.');
+    expect(S.ratingUnchangedSmall).toBe('Rating unchanged: the signals moved it by less than 0.1');
+    expect(Object.values(S).filter((v) => typeof v === 'string').join(' ')).not.toMatch(/\blowers?\b/i);
+  });
+
+  it('nothing counted: plain "Rating unchanged"', () => {
+    const { state } = stateFor('product-page-us.html');
+    expect(Object.values(state.rating.weights).every((w) => w === 1)).toBe(true);
+    expect(ratingText(renderContent(state))).toBe('Rating unchanged · Amazon shows 4.4');
+  });
+
+  it('a counted signal that moves it by 0.1 or more: the adjusted rating is shown instead', () => {
+    const { state } = stateFor('all-reviews-suspicious.html');
+    const moved = { ...state, rating: { ...state.rating, value: 4.5, changed: true } };
+    const node = renderContent(moved);
+    expect(ratingText(node)).toContain('4.5 ★');
+    expect(ratingText(node)).not.toContain('unchanged');
+  });
+
+  it.each(['all-reviews-suspicious.html', 'product-page-us.html', 'product-page-ae.html', 'product-page-de.html', 'theme-dark-store.html', 'theme-orange-store.html'])(
+    '%s: "moved it by less than 0.1" exactly when a review weighs less and the rating is unchanged', (name) => {
+      const { state, parsed } = stateFor(name);
+      const node = renderContent(state, parsed.elements);
+      const counted = Object.values(state.rating.weights).some((w) => w < 1);
+      if (state.rating.changed) expect(ratingText(node)).toContain(S.adjustedLabel);
+      else expect(ratingText(node).startsWith(counted ? S.ratingUnchangedSmall : `${S.ratingUnchanged} ·`)).toBe(true);
+      if (counted && !state.rating.changed) expect(Math.abs(state.rating.alpha * (state.rating.weightedVisibleAverage - state.rating.visibleAverage))).toBeLessThan(0.1);
+    });
 });

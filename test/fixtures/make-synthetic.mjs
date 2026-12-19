@@ -234,12 +234,12 @@ const aeLocal = [
   { author: 'Omar K.', stars: 5, date: '2026-09-01', verified: true, title: 'Great', body: 'Amazing, perfect buy' },
   { author: 'Noor', stars: 5, date: '2026-12-01', verified: true, lang: 'ar-AE', title: '.', body: 'جودة عالية وشحن سريع' },
   { author: 'Ravi', stars: 4, date: '2024-04-16', verified: true, title: 'Solid build, bulky', body: 'Build quality is excellent and the folding plug is handy, but it is bulky in a small travel pouch.' },
-  { author: 'Hessa', stars: 5, date: '2026-10-02', verified: false, title: 'Good', body: 'Fine, a bit heavy' },
+  { author: 'Hessa', stars: 5, date: '2026-10-02', verified: false, title: 'Fine', body: 'Fine, a bit heavy' },
 ];
 const aeInternational = [
   { author: 'Tom', stars: 5, date: '2024-08-09', verified: true, country: 'the United Kingdom', title: 'Powers a 16 inch laptop', body: 'Charges a 16 inch laptop while I use it, which my old 65W brick could not do. Cable not included.' },
   { author: 'Sara', stars: 5, date: '2026-11-02', verified: true, lang: 'ar-SA', country: 'Saudi Arabia', title: '.', body: 'سريع بس الراس يسخن' },
-  { author: 'Aoife', stars: 5, date: '2026-06-30', verified: true, country: 'Ireland', title: 'As described', body: 'Matches the listing. Delivery took one day and it charges both my tablet and my phone.' },
+  { author: 'Aoife', stars: 5, date: '2026-06-30', verified: true, country: 'Ireland', title: 'Matches the listing', body: 'Matches the listing. Delivery took one day and it charges both my tablet and my phone.' },
 ];
 
 const deReviews = [

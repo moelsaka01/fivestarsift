@@ -347,8 +347,11 @@ export function renderContent(state, elements = new Map(), ui = localUi()) {
       el('div', { class: 'label' }, S.adjustedLabel),
       el('div', { class: 'rating' }, el('span', { class: 'big' }, `${state.rating.value.toFixed(1)} ★`), el('span', { class: 'muted' }, baselineNote))));
   } else {
-    body.append(el('div', { class: 'rating-block', 'data-part': 'rating' },
-      el('span', { class: 'unchanged' }, S.ratingUnchanged), el('span', { class: 'muted' }, `${S.ratingSeparator}${baselineNote}`)));
+    // Did any review actually weigh less? Then say the shift was too small,
+    // so "Counts toward the adjusted rating" above doesn't contradict this.
+    const counted = Object.values(state.rating.weights || {}).some((w) => w < 1);
+    body.append(el('div', { class: 'rating-block', 'data-part': 'rating', 'data-counted': String(counted) },
+      el('span', { class: 'unchanged' }, counted ? S.ratingUnchangedSmall : S.ratingUnchanged), el('span', { class: 'muted' }, `${S.ratingSeparator}${baselineNote}`)));
   }
   if (state.pageType === 'product') body.append(el('div', { class: 'foot' }, S.moreReviewsHint));
   body.append(footer());
