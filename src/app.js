@@ -32,6 +32,7 @@ import { analyze } from './analyze.js';
 import { mountPanel } from './panel.js';
 import { createPrefs } from './prefs.js';
 import { choosePlacement, cornerPlacement, pillPlacement, AVOID_SELECTORS } from './placement.js';
+import { siteTheme, watchTheme, themeKey } from './theme.js';
 
 const GIVE_UP_MS = 10000; // how long to wait for a lazily loaded reviews section
 const DEBOUNCE_MS = 600;
@@ -74,7 +75,11 @@ export function start(doc = document, win = window, { prefs = createPrefs(), sou
     return placement;
   }
 
+  // The panel's colours, font and corners follow the site (read locally from
+  // computed styles; see theme.js), and are re-checked if it switches light/dark.
+  let themeNow = siteTheme(doc, win);
   const panel = mountPanel(doc, {
+    theme: themeNow,
     onHide: () => {
       hiddenOnThisPage = true;
       sessionHidden = true;
@@ -178,7 +183,12 @@ export function start(doc = document, win = window, { prefs = createPrefs(), sou
     else place({ fallbackToCorner: true });
   });
   win.addEventListener('scroll', () => { if (sectionVisible && !autoExpanded) maybeAutoExpand(); }, { passive: true });
+  const recheckTheme = () => {
+    const next = siteTheme(doc, win);
+    if (themeKey(next) !== themeKey(themeNow)) { themeNow = next; panel.setTheme(next); }
+  };
+  const stopThemeWatch = watchTheme(doc, win, recheckTheme);
   // Make sure "couldn't read reviews" is shown even if the page never changes again.
   setTimeout(run, GIVE_UP_MS + 50);
-  return { run, observer, panel, keepPillVisible, open, get io() { return io; } };
+  return { run, observer, panel, keepPillVisible, open, recheckTheme, stopThemeWatch, get io() { return io; } };
 }

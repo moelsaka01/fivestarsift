@@ -133,7 +133,7 @@ describe('the title bar', () => {
     expect(S.moveHint).toMatch(/Shift/);
     expect(S.moveHint).toMatch(/double-click/i);
     const css = shadow().querySelector('style').textContent;
-    expect(css).toMatch(/\.head \{ cursor: grab; touch-action: none;/);
+    expect(css).toMatch(/\.head \{[^}]*cursor: grab; touch-action: none;/);
     expect(css).toMatch(/\.panel\.dragging \.head \{ cursor: grabbing; \}/);
   });
 });

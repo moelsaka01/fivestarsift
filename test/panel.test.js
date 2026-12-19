@@ -31,20 +31,21 @@ describe('panel content', () => {
     const { state, parsed } = stateFor('all-reviews-suspicious.html');
     const node = renderContent(state, parsed.elements);
     expect(node.textContent).toContain('6 suspicious signals found');
-    const items = node.querySelectorAll('li.sig');
+    const items = node.querySelectorAll('li.check.hit');
     expect(items).toHaveLength(6);
     items.forEach((li) => expect(li.querySelectorAll('.ex button').length).toBeGreaterThan(0));
-    expect(node.textContent).toContain('Burst of reviews');
+    expect(node.textContent).toContain('Bursts of reviews');
     expect(node.textContent).toMatch(/7 of 20 visible reviews were posted within 3 days/);
   });
 
-  it('leads with the one-line verdict, signals before the rating', () => {
+  it('leads with the stat tiles and the one-line verdict, signals before the rating', () => {
     const { state, parsed } = stateFor('all-reviews-suspicious.html');
     const node = renderContent(state, parsed.elements);
     const parts = Array.from(node.children);
-    expect(parts[0].getAttribute('data-part')).toBe('verdict');
-    expect(parts[0].textContent).toBe('6 suspicious signals found');
-    const signalsAt = parts.findIndex((e) => e.classList.contains('signals'));
+    expect(parts[0].getAttribute('data-part')).toBe('stats');
+    expect(parts[1].getAttribute('data-part')).toBe('verdict');
+    expect(parts[1].textContent).toBe('6 suspicious signals found');
+    const signalsAt = parts.findIndex((e) => e.getAttribute('data-part') === 'checks');
     const ratingAt = parts.findIndex((e) => e.getAttribute('data-part') === 'rating');
     expect(signalsAt).toBeGreaterThan(0);
     expect(ratingAt).toBeGreaterThan(signalsAt);
@@ -113,9 +114,13 @@ describe('wording rule: never says "fake" or "detected"', () => {
   it('in every string the extension can show', () => {
     const fake = { detail: { count: 1, n: 2, windowDays: 3, spanDays: 9, pairs: 1, maxSimilarity: 0.9, share5: 0.5, shareOther: 0.1 }, flaggedIds: ['a'] };
     const all = [];
-    for (const v of Object.values(S)) all.push(typeof v === 'function' ? v(3) : v);
+    for (const v of Object.values(S)) {
+      if (typeof v === 'function') all.push(v(3, 4));
+      else if (v && typeof v === 'object') all.push(...Object.values(v));
+      else all.push(v);
+    }
     for (const t of Object.values(SIGNAL_TEXT)) {
-      all.push(t.name, t.explain(fake));
+      all.push(t.label, t.name, t.explain(fake));
       for (const na of Object.values(t.notApplicable)) all.push(typeof na === 'function' ? na(5) : na);
     }
     all.forEach((s) => expect(s).not.toMatch(FORBIDDEN));
@@ -140,11 +145,13 @@ describe('3. headline: neutral when confidence is low, never green', () => {
     expect(h.className).toBe('verdict neutral');
   });
 
-  it('medium confidence, no signals: plain headline, neutral (not green), separate confidence line', () => {
+  it('medium confidence, no signals: plain headline, neutral (not green), confidence on its own tile', () => {
     const state = withConfidence('all-reviews-clean.html', 'medium', 20);
     expect(headline(state).textContent).toBe('No suspicious signals in 20 visible reviews');
     expect(headline(state).className).toBe('verdict neutral');
-    expect(renderContent(state).querySelector('.conf').textContent).toBe('Based on 20 visible reviews, medium confidence');
+    const tile = renderContent(state).querySelector('[data-tile="confidence"]');
+    expect(tile.querySelector('.tile-value').textContent).toBe('Medium');
+    expect(tile.getAttribute('title')).toBe('Based on 20 visible reviews, medium confidence');
   });
 
   it('medium confidence with signals: amber headline', () => {

@@ -16,13 +16,19 @@ These are rendered on **synthetic test pages** (invented products and reviews th
 |---|---|---|
 | ![Pill on page load](docs/screenshot-page-load-pill.png) | ![Opened by a click at the top](docs/screenshot-click-at-top.png) | ![Low confidence](docs/screenshot-product-low-confidence.png) |
 
-| Suspicious signals on an all-reviews page | Layout changed: fails visibly |
-|---|---|
-| ![Signals](docs/screenshot-signals.png) | ![Couldn't read reviews](docs/screenshot-cant-read.png) |
+| Suspicious signals on an all-reviews page, one check expanded | Layout changed: fails visibly | No reviews yet |
+|---|---|---|
+| ![Signals](docs/screenshot-signals.png) | ![Couldn't read reviews](docs/screenshot-cant-read.png) | ![No reviews](docs/screenshot-no-reviews.png) |
 
 | amazon.de: reviews not in English are said so up front | Another site, toolbar button: schema.org reviews | Another site with no machine-readable reviews | Phone width (380px) |
 |---|---|---|---|
 | ![Not in English](docs/screenshot-not-english.png) | ![Other site](docs/screenshot-other-site.png) | ![No machine-readable reviews](docs/screenshot-other-site-none.png) | ![380px wide](docs/screenshot-phone-380.png) |
+
+The panel takes its colours, font and corner radius from the page it's on. Four invented store styles ([`scripts/make-theme-pages.mjs`](scripts/make-theme-pages.mjs)):
+
+| Light store | Dark store | Orange-accent store, serif font | Transparent `<body>` on a beige page |
+|---|---|---|---|
+| ![Light store](docs/screenshot-theme-light.png) | ![Dark store](docs/screenshot-theme-dark.png) | ![Orange store](docs/screenshot-theme-orange.png) | ![Transparent store](docs/screenshot-theme-transparent.png) |
 
 ## Platforms
 
@@ -90,14 +96,30 @@ Each page was opened once; the results come from [`scripts/check-schema-sites.mj
 
 ## What it shows
 
-In this order:
+Top to bottom:
 
-- **Verdict.** One line. With fewer than 20 visible reviews (an Amazon product page shows only about 8–13, so almost always), the confidence is part of it: **"Only 8 reviews visible, low confidence: no suspicious signals"** or **"Only 8 reviews visible, low confidence: 2 suspicious signals found"**, in plain black. With 20 or more: **"No suspicious signals in 34 visible reviews"** (black) or **"2 suspicious signals found"** (amber), with the confidence on the next line. Nothing is ever green: no signals isn't the same as "safe to buy".
-- **Suspicious signals.** Each one has a short explanation, a tag saying whether it **lowers the adjusted rating** or is **information only**, and **Examples** buttons that scroll to and highlight those reviews on the page.
-- **Rating.** The adjusted rating (visible reviews only) is shown only when it differs from Amazon's average by 0.1 or more after rounding. Otherwise the panel says **"Rating unchanged"**. Only reviews flagged for **near-duplicate wording** or **incentivised phrases** can move it; the other four signals are information only.
+- **Header.** The FiveStarSift mark (a star over sieve lines) and name, and **Hide**. It's also the handle for moving the panel: drag it, or focus it and use the arrow keys (Shift for bigger steps); double-click it to put the panel back.
+- **Three tiles.** **Reviews** (how many are visible), **Signals** (how many fired; amber when there are any, neutral at 0) and **Confidence** (Low, Medium or High, with a three-part meter).
+- **Verdict.** One line. With fewer than 20 visible reviews (an Amazon product page shows only about 8–13, so almost always), the confidence is part of it: **"Only 8 reviews visible, low confidence: no suspicious signals"** or **"Only 8 reviews visible, low confidence: 2 suspicious signals found"**. With 20 or more: **"No suspicious signals in 34 visible reviews"** or **"2 suspicious signals found"**, with the confidence in its tile. The line is in the normal text colour; amber is kept for the Signals tile and the checks that fired. Nothing is ever green: no signals isn't the same as "safe to buy".
+- **Checks.** One row for every check, in the same order every time. A check that found nothing says **none** next to a neutral icon. One that fired has an amber icon and a count such as **3 of 11**; click it to see the explanation, a tag saying whether it **lowers the adjusted rating** or is **information only**, and **Examples** buttons that scroll to and highlight those reviews on the page. A check that couldn't run says **couldn't run** and why (for example, the reviews aren't in English, or there are too few dated reviews).
+- **Rating.** The adjusted rating (visible reviews only) is shown only when it differs from Amazon's average by 0.1 or more after rounding. Otherwise the panel says **"Rating unchanged · Amazon shows 4.2"**. Only reviews flagged for **near-duplicate wording** or **incentivised phrases** can move it; the other four signals are information only.
 - **Disclosed.** Amazon Vine reviews (labelled "Vine Customer Review of Free Product") are listed separately and not counted as suspicious.
 - **Not in English.** If some visible reviews aren't in English, a grey note right under the headline says how many and that the wording checks skipped them.
-- **Couldn't check.** Signals that could not be evaluated, and why. Nothing is silently skipped.
+- **Couldn't check.** Anything else that could not be read, and why. Nothing is silently skipped.
+- **Footer.** "Signals are hints, not proof. Everything is computed in your browser; nothing is sent anywhere."
+
+If the reviews can't be read, the panel shows a red **"Couldn't read reviews on this page"** card with the reason, and no tiles, checks or rating. A product with no reviews gets a neutral **"No reviews yet"** card. The pill at the bottom uses the same style: the mark, a short status, an amber dot when signals fired, and red when the reviews couldn't be read.
+
+### Looking like the site, without pretending to be it
+
+When the panel is created, FiveStarSift reads a few computed styles from the page, in your browser and read-only: the background colour behind the page, the main text colour, the font names, a typical button or card corner radius, and the most common link colour (or a primary button's colour). From those it sets the panel's colours as CSS variables inside its own Shadow DOM, so the site's CSS can't reach the panel.
+
+- **Light or dark** follows the page's background brightness. If `<body>` and `<html>` are transparent, it looks at what's painted at nine points across the window, skipping see-through overlays such as a dimmed popup backdrop; where nothing is painted it uses the browser's own background (white, unless the page opts into dark mode with `color-scheme`).
+- **Every text colour passes WCAG AA** (4.5:1) against the panel's backgrounds. A site colour that fails has its lightness adjusted until it passes; if the result still fails anywhere, the whole panel falls back to a neutral built-in light or dark theme.
+- **Fixed, never taken from the site:** amber for signals (with darker-background variants) and red for "couldn't read". Nothing is green, and a green site accent is replaced with a neutral blue.
+- **Always FiveStarSift's own:** the mark, its own border and shadow, and no logos, images or text from the site. Corners are kept between 4 and 16px.
+- **Fonts by name only.** It uses the site's font names (sanitised) followed by `system-ui`; it never loads a font file or anything else.
+- **Re-checks** when the page switches between light and dark (a class or theme attribute on `<html>`/`<body>`, or the system setting changing).
 
 To include more reviews, open "See more reviews" yourself. FiveStarSift reads those pages only when you open them; it never loads pages or makes requests on its own.
 
@@ -226,6 +248,7 @@ These datasets are about half fake, far more than a real Amazon page, so **preci
 - **Stores one setting, in memory only.** Whether you pressed **Hide**: one true/false value, kept by FiveStarSift's background script in `storage.session`. The browser holds it in memory, never writes it to disk and clears it when it closes, and the page can't read it. Nothing else is stored: not where you moved the panel (that lives only in the page's memory and is gone when you leave the page), no reviews, results or history, and no cookies, `localStorage`, `sessionStorage`, IndexedDB or `storage.local`/`sync`.
 - **One internal message, and only one.** The script on the page can't use storage itself (Firefox doesn't allow it), so it asks the background script "is Hide on?" or "set Hide to true/false" ([`src/messages.js`](src/messages.js)). The background answers only that exact message, only from FiveStarSift's own script in the top frame of a tab, and ignores everything else. The page can't send or read it: there's no `externally_connectable`, no listener for other extensions, and no `postMessage`. The privacy test fails if any other message, sender or receiver appears in the source or the built bundles, and it was checked by planting six different rogue messages.
 - **Three permissions: `storage`, `activeTab`, `scripting`.** `storage` is for the Hide setting; `activeTab` and `scripting` let the toolbar button check the current tab after a click. Chrome shows no install warning for any of the three. There are no `host_permissions`, no `optional_permissions` and no `<all_urls>`, so Chrome never shows "Read and change all your data on all websites". The only site access is the Amazon content script, which Chrome lists as access to the Amazon sites; you can see exactly what it has on the extension's **Details** page in `chrome://extensions` (the "Permissions" and "Site access" sections). The background script ([`src/background.js`](src/background.js)) does two things: it keeps the Hide setting, and it injects the reader when you click the button. The privacy test runs the built script and checks that it injects nothing until a click, only into the clicked tab, answers only the Hide message, and makes no other calls.
+- **Reads the page's look, locally.** To match the panel to the site it reads a handful of computed styles (`getComputedStyle`) from the page, read-only. They're used to colour the panel and are never stored or sent; no new permission, message or storage is involved.
 - **Never acts on your behalf.** It doesn't load other pages, click "See more reviews", or make requests to Amazon or any other site.
 - **Test pages you save stay on your machine.** They live in `test/fixtures/real/` and `test/fixtures/real-web/`, which are git-ignored because they contain other people's reviews and may show your name or address. The one exception is `test/fixtures/redacted/portal-reviews-ae.html`: ten reviews' stars, titles, dates and text with reviewer names, profile links and review ids removed by [`scripts/redact-portal-page.mjs`](scripts/redact-portal-page.mjs), which refuses to write its output if any of them is still there.
 - **Same rules in Firefox.** The Firefox build uses the same code and the same three permissions, and declares that it collects no data (`data_collection_permissions: none`). The privacy test checks both builds.
@@ -238,6 +261,7 @@ npm test               # builds both browsers, then runs all tests (Vitest + jsd
 npm run build          # Chrome/Edge/Brave/Opera → dist/
 npm run build:firefox  # Firefox → dist-firefox/
 npm run fixtures       # regenerates the synthetic test pages
+node scripts/make-theme-pages.mjs             # regenerates the four synthetic store-style pages
 node scripts/inspect.mjs test/fixtures/real   # what the parser reads from your saved pages
 node scripts/redact-portal-page.mjs <saved page> <out.html>   # redacted fixture from a saved "See more reviews" page
 node scripts/check-schema-sites.mjs           # what the toolbar button reads from pages in test/fixtures/real-web
@@ -255,7 +279,8 @@ npm run screenshots    # re-renders docs/*.png with your installed Chrome (headl
 - `src/language.js`: is a review in English?
 - `src/signals/`: the six signals
 - `src/analyze.js`: adjusted rating
-- `src/panel.js`: the UI, including moving the panel by its title bar or the arrow keys
+- `src/panel.js`: the UI (header, tiles, checklist, rating, footer, pill), including moving the panel by its title bar or the arrow keys
+- `src/theme.js`: reads the page's colours, font and radius, enforces contrast, and builds the panel's CSS variables
 - `src/placement.js`: where the panel goes (beside the reviews or above the pill, off the image and buy box) and keeping a moved panel inside the window
 - `src/prefs.js`: remembers Hide for the session; `src/messages.js`: the one message it sends to the background script
 - `src/strings.js`: every user-facing string; a test enforces the "never say fake or detected" rule

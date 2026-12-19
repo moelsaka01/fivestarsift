@@ -8,6 +8,7 @@ export const S = {
   cantReadTitle: "Couldn't read reviews on this page",
   cantReadBody: 'Amazon may have changed its page layout. Nothing was analysed, so no adjusted rating is shown.',
   noReviews: 'This product has no reviews to look at yet.',
+  noReviewsTitle: 'No reviews yet',
   adjustedLabel: 'Adjusted rating (visible reviews only)',
   amazonShows: (avg) => `Amazon shows ${avg.toFixed(1)}`,
   lowConfidence: (n) => `Only ${n} review${n === 1 ? '' : 's'} visible, low confidence`,
@@ -49,6 +50,20 @@ export const S = {
   moreReviewsHint: 'Only the top reviews are shown here. Open "See more reviews" to include more; FiveStarSift reads those pages only when you open them.',
   footer: 'Signals are hints, not proof. Everything is computed in your browser; nothing is sent anywhere.',
   collapse: 'Hide',
+  // Panel layout: stat tiles, the checklist, the rating line.
+  statReviews: 'Reviews',
+  statVisible: 'visible',
+  statSignals: 'Signals',
+  statConfidence: 'Confidence',
+  confidenceLevel: { low: 'Low', medium: 'Medium', higher: 'High' },
+  confidenceMeter: (level, n) => `Confidence ${String(level).toLowerCase()}, from ${n} visible review${n === 1 ? '' : 's'}`,
+  checksHeading: 'Checks',
+  checkNone: 'none',
+  checkSkipped: "couldn't run",
+  countOf: (k, n) => `${k} of ${n}`,
+  countOfFiveStar: (k, n) => `${k} of ${n} 5★`,
+  ratingSeparator: ' · ',
+  lookingShort: 'Looking for reviews…',
   moveHint: 'FiveStarSift panel. To move it, drag this title bar, or focus it and use the arrow keys (Shift + arrow moves further). Double-click the title bar to put the panel back.',
   expand: 'FiveStarSift',
   close: 'Close',
@@ -57,6 +72,7 @@ export const S = {
 // Signal names and explanations. `explain` receives the signal result.
 export const SIGNAL_TEXT = {
   burst: {
+    label: 'Bursts of reviews',
     name: 'Burst of reviews',
     explain: (r) => `${r.detail.count} of ${r.detail.n} visible reviews were posted within ${r.detail.windowDays} days, while the rest are spread over ${r.detail.spanDays} days. Coordinated review campaigns often arrive in bursts, though a sale or a viral post can do the same.`,
     notApplicable: {
@@ -66,21 +82,25 @@ export const SIGNAL_TEXT = {
     },
   },
   duplicate: {
+    label: 'Near-duplicate wording',
     name: 'Near-duplicate wording',
     explain: (r) => `${r.detail.pairs} pair${r.detail.pairs === 1 ? '' : 's'} of reviews share most of their wording (${Math.round(r.detail.maxSimilarity * 100)}% overlap at most). Independent buyers rarely write the same sentences.`,
     notApplicable: { few: 'Duplicate check needs at least 2 reviews with 6 or more words.', language: 'Duplicate check skipped: too few of the visible reviews are in English.' },
   },
   incentive: {
+    label: 'Incentive phrases',
     name: 'Incentivised-review wording',
     explain: (r) => `${r.flaggedIds.length} review${r.flaggedIds.length === 1 ? ' mentions' : 's mention'} getting the product free or discounted in exchange for a review, without Amazon's Vine label. Amazon's rules ban this outside Vine.`,
     notApplicable: { language: 'Incentive-phrase check skipped: none of the visible reviews are in English.' },
   },
   mismatch: {
+    label: 'Rating vs text',
     name: "Star rating doesn't match the text",
     explain: (r) => `${r.flaggedIds.length} review${r.flaggedIds.length === 1 ? '' : 's'} give a rating that contradicts the tone of the text (for example 5 stars with clearly negative wording). This can mean a rating was padded, though sarcasm and mixed reviews also trip it.`,
     notApplicable: { few: 'Rating/text check needs reviews with at least 5 words.', language: 'Rating/text check skipped: too few of the visible reviews are in English.' },
   },
   unverified: {
+    label: 'Unverified 5-star reviews',
     name: 'Many 5-star reviews from unverified purchases',
     explain: (r) => `${Math.round(r.detail.share5 * 100)}% of the visible 5-star reviews are not marked "Verified Purchase", compared with ${Math.round(r.detail.shareOther * 100)}% of the other reviews. Amazon can't confirm these reviewers bought the item here.`,
     notApplicable: {
@@ -90,6 +110,7 @@ export const SIGNAL_TEXT = {
     },
   },
   shortGeneric: {
+    label: 'Generic reviews',
     name: 'Very short, generic reviews',
     explain: (r) => `${r.flaggedIds.length} of ${r.detail.n} visible reviews are a few generic words ("great product", "works as described") with nothing specific about the item. Plenty of real buyers write like this; a high share is still worth a look.`,
     notApplicable: { language: 'Generic-review check skipped: none of the visible reviews are in English.' },
