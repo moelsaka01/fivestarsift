@@ -23,6 +23,8 @@ export const AVOID_SELECTORS = [
   // price and buy box
   '#desktop_buybox', '#buybox', '#corePrice_feature_div', '#corePriceDisplay_desktop_feature_div', '#apex_desktop',
   '#addToCart', '#add-to-cart-button', '#buy-now-button',
+  // "See more reviews" pages at /portal/customer-reviews/: product image and buy box
+  '[data-testid="arp-product-image-link"]', '[data-testid="arp-buybox"]',
 ];
 
 export const PANEL_WIDTH = 300;

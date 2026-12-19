@@ -118,7 +118,7 @@ Thresholds are in [`src/signals/config.js`](src/signals/config.js). They were fi
 
 ## Tested on real pages
 
-Four amazon.ae product pages saved in December 2026 (kept locally in the git-ignored `test/fixtures/real/`, not in this repo):
+Four amazon.ae product pages and one "See more reviews" page, saved in December 2026 (kept locally in the git-ignored `test/fixtures/real/`, not in this repo):
 
 | Page | Reviews on page | Read | Reviews not in English | Panel |
 |---|---:|---:|---:|---|
@@ -126,12 +126,15 @@ Four amazon.ae product pages saved in December 2026 (kept locally in the git-ign
 | 100W USB-C charger | 13 (8 + 5) | 13 | 2 | "No suspicious signals in 13 visible reviews", low confidence, "Rating unchanged" (Amazon 4.2) |
 | Wireless earbuds | 5 | 5 | 2 | "No suspicious signals in 5 visible reviews", low confidence, "Rating unchanged" (Amazon 2.8); burst and unverified checks need more reviews |
 | Phone stand | 1 | 1 | 1 | "No suspicious signals in 1 visible review", low confidence, "Rating unchanged" (Amazon 3.5); most checks need more reviews |
+| 100W USB-C charger, "See more reviews" (`/portal/customer-reviews/`) | 10 | 10 | 0 | "1 suspicious signal found" in 10 visible reviews, low confidence: very short, generic reviews (3 of 10), information only; "Rating unchanged" (Amazon 4.2) |
 
 "Reviews on page" is an independent count of review blocks, dates and star icons in the whole saved document; all three matched the parser on every page. amazon.ae uses newer markup (`reviewTitle`, `reviewRichContentContainer`, and a separate "Top reviews from other countries" list); a synthetic copy of that structure (`test/fixtures/synthetic/product-page-ae.html`) keeps it under test in the repo.
 
+The "See more reviews" page at `/portal/customer-reviews/` uses a different layout again: no `data-hook` markers; each review is marked `data-testid="arp-review"` (with `arp-review-stars`, `-title`, `-date`, `-verified`, `-body` inside), and the star rating is only in an `aria-label` ("5.0 out of 5 stars"). The parser tries these after the `data-hook` selectors, so product and `/product-reviews/` pages read exactly as before (checked field by field on the four saved product pages and every synthetic page). A trimmed, redacted copy of the real page is in the repo as `test/fixtures/redacted/portal-reviews-ae.html`: [`scripts/redact-portal-page.mjs`](scripts/redact-portal-page.mjs) keeps only the structure the parser reads and the review text, drops reviewer names, avatars, every link target and the Helpful/Report buttons, and replaces Amazon's review ids with made-up ones.
+
 ### Known gaps in v0.3
 
-- **"See more reviews" pages.** On amazon.ae these open at `/portal/customer-reviews/…`; FiveStarSift now runs there, and if the usual review-list container (`#cm_cr-review_list`) is missing it reads the reviews from wherever they are on the page. That's tested only on synthetic pages: no real "See more reviews" page has been saved and checked yet.
+- **"See more reviews" pages.** The amazon.ae `/portal/customer-reviews/` layout is checked against one real saved page (the first 10 reviews). Reviews added by **Load more reviews** should be read too, since the panel re-reads when the page changes, but that hasn't been checked on a live page yet. If a "See more reviews" page uses yet another layout, the panel says "Couldn't read reviews on this page" instead of guessing.
 - **Product pages on every store except amazon.ae.** Only amazon.ae product pages have been checked against real saved pages (and live in Chrome). The other 20 storefronts are matched and their languages handled, but checked only on synthetic pages (an amazon.de one is in the repo).
 - **Firefox: the toolbar button on Firefox's own `about:` pages does nothing visible.** On other pages it can't run (e.g. addons.mozilla.org) it shows the "!" badge and explains why, as in Chrome.
 - **Firefox on a real Amazon page and on Android.** The Firefox checks used local copies of the synthetic pages, not live Amazon, and no phone.
@@ -222,7 +225,7 @@ These datasets are about half fake, far more than a real Amazon page, so **preci
 - **One internal message, and only one.** The script on the page can't use storage itself (Firefox doesn't allow it), so it asks the background script "is Hide on?" or "set Hide to true/false" ([`src/messages.js`](src/messages.js)). The background answers only that exact message, only from FiveStarSift's own script in the top frame of a tab, and ignores everything else. The page can't send or read it: there's no `externally_connectable`, no listener for other extensions, and no `postMessage`. The privacy test fails if any other message, sender or receiver appears in the source or the built bundles, and it was checked by planting six different rogue messages.
 - **Three permissions: `storage`, `activeTab`, `scripting`.** `storage` is for the Hide setting; `activeTab` and `scripting` let the toolbar button check the current tab after a click. Chrome shows no install warning for any of the three. There are no `host_permissions`, no `optional_permissions` and no `<all_urls>`, so Chrome never shows "Read and change all your data on all websites". The only site access is the Amazon content script, which Chrome lists as access to the Amazon sites; you can see exactly what it has on the extension's **Details** page in `chrome://extensions` (the "Permissions" and "Site access" sections). The background script ([`src/background.js`](src/background.js)) does two things: it keeps the Hide setting, and it injects the reader when you click the button. The privacy test runs the built script and checks that it injects nothing until a click, only into the clicked tab, answers only the Hide message, and makes no other calls.
 - **Never acts on your behalf.** It doesn't load other pages, click "See more reviews", or make requests to Amazon or any other site.
-- **Test pages you save stay on your machine.** They live in `test/fixtures/real/` and `test/fixtures/real-web/`, which are git-ignored because they contain other people's reviews and may show your name or address.
+- **Test pages you save stay on your machine.** They live in `test/fixtures/real/` and `test/fixtures/real-web/`, which are git-ignored because they contain other people's reviews and may show your name or address. The one exception is `test/fixtures/redacted/portal-reviews-ae.html`: ten reviews' stars, titles, dates and text with reviewer names, profile links and review ids removed by [`scripts/redact-portal-page.mjs`](scripts/redact-portal-page.mjs), which refuses to write its output if any of them is still there.
 - **Same rules in Firefox.** The Firefox build uses the same code and the same three permissions, and declares that it collects no data (`data_collection_permissions: none`). The privacy test checks both builds.
 
 ## Development
@@ -234,6 +237,7 @@ npm run build          # Chrome/Edge/Brave/Opera → dist/
 npm run build:firefox  # Firefox → dist-firefox/
 npm run fixtures       # regenerates the synthetic test pages
 node scripts/inspect.mjs test/fixtures/real   # what the parser reads from your saved pages
+node scripts/redact-portal-page.mjs <saved page> <out.html>   # redacted fixture from a saved "See more reviews" page
 node scripts/check-schema-sites.mjs           # what the toolbar button reads from pages in test/fixtures/real-web
 npm run validate       # validation (needs datasets in validation/data/)
 npm run screenshots    # re-renders docs/*.png with your installed Chrome (headless)

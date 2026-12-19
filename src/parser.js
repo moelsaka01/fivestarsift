@@ -18,20 +18,24 @@ export { isMostlyLatin };
 // Selector lists are tried in order. Update these (and the fixtures) when
 // Amazon changes its markup.
 export const SELECTORS = {
-  allReviewsRoot: ['#cm_cr-review_list'],
+  // The second entry is the newer "See more reviews" layout at
+  // /portal/customer-reviews/ (amazon.ae, December 2026), marked with data-testid.
+  allReviewsRoot: ['#cm_cr-review_list', '[data-testid="arp-reviews"]'],
   // Product pages can show two lists (local reviews and "Top reviews from other
   // countries"); reviews are collected from every root found, without duplicates.
   productRoot: ['#cm-cr-dp-review-list', '#internationalTopReviewsList', '[data-hook="top-customer-reviews-widget"]', '#reviewsMedley', '#customerReviews'],
-  review: ['[data-hook="review"]', '[id^="customer_review-"]'],
-  stars: ['[data-hook="review-star-rating"]', '[data-hook="cmps-review-star-rating"]', 'i[class*="a-star-"]'],
-  title: ['[data-hook="review-title"]', '[data-hook="reviewTitle"]'],
-  date: ['[data-hook="review-date"]'],
-  body: ['[data-hook="review-body"]', '[data-hook="reviewRichContentContainer"]', '[data-hook="reviewText"]'],
-  verified: ['[data-hook="avp-badge"]', '[data-hook="avp-badge-linkless"]'],
-  author: ['.a-profile-name'],
-  ratingOutOf: ['[data-hook="rating-out-of-text"]', '#acrPopover'],
-  totalCount: ['[data-hook="total-review-count"]'],
-  histogram: ['#histogramTable'],
+  // Within each list the data-hook selectors (product pages, /product-reviews/)
+  // come first; the data-testid ones are the /portal/customer-reviews/ layout.
+  review: ['[data-hook="review"]', '[data-testid="arp-review"]', '[id^="customer_review-"]'],
+  stars: ['[data-hook="review-star-rating"]', '[data-hook="cmps-review-star-rating"]', '[data-testid="arp-review-stars"]', 'i[class*="a-star-"]'],
+  title: ['[data-hook="review-title"]', '[data-hook="reviewTitle"]', '[data-testid="arp-review-title"]'],
+  date: ['[data-hook="review-date"]', '[data-testid="arp-review-date"]'],
+  body: ['[data-hook="review-body"]', '[data-hook="reviewRichContentContainer"]', '[data-hook="reviewText"]', '[data-testid="arp-review-body"]'],
+  verified: ['[data-hook="avp-badge"]', '[data-hook="avp-badge-linkless"]', '[data-testid="arp-review-verified"]'],
+  author: ['.a-profile-name', '[data-testid="arp-review-author"]'],
+  ratingOutOf: ['[data-hook="rating-out-of-text"]', '#acrPopover', '[data-testid="ratings-histogram-rating-value"]'],
+  totalCount: ['[data-hook="total-review-count"]', '[data-testid="ratings-histogram-global-ratings"]'],
+  histogram: ['#histogramTable', '[data-testid="ratings-histogram-rows"]'],
 };
 
 // "No reviews" wording inside a recognised reviews section, on the storefront languages.
@@ -89,14 +93,26 @@ export function cleanText(el) {
     .trim();
 }
 
+// The visible text plus the title and aria-label of the element and of the
+// elements inside it. The portal layout puts "5.0 out of 5 stars" only in an
+// aria-label on an inner role="img" span.
+function labelText(el) {
+  const labelled = [el, ...el.querySelectorAll('[aria-label], [title]')];
+  return [cleanText(el), ...labelled.flatMap((e) => [e.getAttribute('title'), e.getAttribute('aria-label')])]
+    .filter(Boolean).join(' ');
+}
+
 function readStars(reviewEl) {
   const el = first(reviewEl, SELECTORS.stars);
   if (!el) return null;
-  const text = cleanText(el) + ' ' + (el.getAttribute('title') || '');
-  const v = readOutOf5(text);
+  const v = readOutOf5(labelText(el));
   if (v !== null) return Math.round(v);
-  const cls = (el.getAttribute('class') || '').match(/a-star-(?:mini-)?(\d)/);
-  return cls ? Number(cls[1]) : null;
+  // Last resort: the star sprite's class, e.g. a-star-4, a-star-mini-4, a-star-small-4.
+  for (const e of [el, ...el.querySelectorAll('[class*="a-star-"]')]) {
+    const cls = (e.getAttribute('class') || '').match(/a-star-(?:mini-|small-|medium-)?([1-5])\b/);
+    if (cls) return Number(cls[1]);
+  }
+  return null;
 }
 
 function readTitle(reviewEl, starsEl) {
@@ -140,8 +156,7 @@ export function readHistogram(doc) {
   const out = { average: null, total: null, percents: null };
   const ratingEl = first(doc, SELECTORS.ratingOutOf);
   if (ratingEl) {
-    const txt = cleanText(ratingEl) + ' ' + (ratingEl.getAttribute('title') || '');
-    out.average = readOutOf5(txt);
+    out.average = readOutOf5(labelText(ratingEl));
   }
   const totalEl = first(doc, SELECTORS.totalCount);
   if (totalEl) {
@@ -150,7 +165,9 @@ export function readHistogram(doc) {
   }
   const table = first(doc, SELECTORS.histogram);
   if (table) {
-    const rows = table.querySelectorAll('tr, li');
+    // Table rows, list items, or (portal layout) links labelled
+    // "5 stars represent 69% of ratings". The first row read per star wins.
+    const rows = table.querySelectorAll('tr, li, a[aria-label]');
     const percents = {};
     rows.forEach((row) => {
       const label = [row.getAttribute('aria-label'), ...Array.from(row.querySelectorAll('[aria-label]')).map((e) => e.getAttribute('aria-label')), cleanText(row)].join(' ');
