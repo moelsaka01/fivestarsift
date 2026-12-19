@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fixtureHtml } from './helpers.js';
 import { createPrefs, HIDDEN_KEY } from '../src/prefs.js';
+import { handleHiddenMessage, hiddenMessage } from '../src/messages.js';
 
 window.__FIVESTARSIFT_NO_AUTOSTART__ = true;
 const { start } = await import('../src/content.js');
@@ -24,6 +25,16 @@ const lastIO = () => FakeIO.instances[FakeIO.instances.length - 1];
 function fakeSessionArea() {
   const data = {};
   return { data, get: async (k) => ({ [k]: data[k] }), set: async (o) => Object.assign(data, o) };
+}
+// The content script's channel to the background, wired to the real background
+// handler, as our own content script in the top frame of tab 1.
+const OWN_ID = 'fivestarsift@extension';
+function backgroundChannel(area, sent = []) {
+  return (message) => {
+    sent.push(message);
+    const reply = handleHiddenMessage(message, { id: OWN_ID, tab: { id: 1 }, frameId: 0 }, OWN_ID, area);
+    return reply || Promise.resolve(undefined);
+  };
 }
 
 const shadow = () => document.getElementById('fivestarsift-host').shadowRoot;
@@ -196,8 +207,9 @@ describe('1. never covers the buy box: starts collapsed, expands only when revie
 describe('Hide is remembered for the rest of the session', () => {
   it('after Hide, the next page stays collapsed even when reviews scroll into view', async () => {
     const area = fakeSessionArea();
+    const sent = [];
     loadPage('product-page-us.html');
-    let app = start(document, window, { prefs: createPrefs(area) });
+    let app = start(document, window, { prefs: createPrefs(backgroundChannel(area, sent)) });
     await vi.advanceTimersByTimeAsync(0);
     lastIO().fire(true);
     shadow().querySelector('.head button').click(); // Hide
@@ -211,7 +223,7 @@ describe('Hide is remembered for the rest of the session', () => {
     delete window.__fivestarsiftStarted;
     document.body.innerHTML = '';
     loadPage('all-reviews-suspicious.html');
-    app = start(document, window, { prefs: createPrefs(area) });
+    app = start(document, window, { prefs: createPrefs(backgroundChannel(area, sent)) });
     await vi.advanceTimersByTimeAsync(0);
     lastIO().fire(true);
     expect(panelEl()).toBeNull();
@@ -223,11 +235,18 @@ describe('Hide is remembered for the rest of the session', () => {
     expect(panelEl()).not.toBeNull();
     expect(area.data[HIDDEN_KEY]).toBe(false);
     app.observer.disconnect();
+    // Only the one message, in its two forms, was ever sent.
+    expect(sent.length).toBeGreaterThan(2);
+    sent.forEach((m) => expect([hiddenMessage(), hiddenMessage(true), hiddenMessage(false)]).toContainEqual(m));
   });
 
-  it('falls back to page memory if session storage throws', async () => {
+  it('falls back to page memory if the background can\'t be reached or its storage throws', async () => {
+    const unreachable = createPrefs(async () => { throw new Error('Could not establish connection. Receiving end does not exist.'); });
+    expect(await unreachable.getHidden()).toBe(false);
+    await unreachable.setHidden(true);
+    expect(await unreachable.getHidden()).toBe(true);
     const broken = { get: async () => { throw new Error('no access'); }, set: async () => { throw new Error('no access'); } };
-    const prefs = createPrefs(broken);
+    const prefs = createPrefs(backgroundChannel(broken));
     expect(await prefs.getHidden()).toBe(false);
     await prefs.setHidden(true);
     expect(await prefs.getHidden()).toBe(true);

@@ -1,24 +1,21 @@
 // FiveStarSift background script (Chrome service worker / Firefox event page).
 // It does two things and nothing else:
-//   1. lets the Amazon content script use storage.session (in memory, cleared
-//      when the browser closes) to remember that you pressed "Hide";
+//   1. answers the one message in messages.js ("is Hide on?" / "set Hide"), from
+//      FiveStarSift's own content script only, keeping that one boolean in
+//      storage.session (in memory, cleared when the browser closes);
 //   2. when you click the toolbar button, injects ondemand.js into THAT tab.
 //      activeTab grants access to that one tab for that one click; there are
 //      no host permissions, so nothing is ever injected without a click.
-// No network, no other storage, no messages.
+// No network, no other storage, no other messages, nothing external.
 import { ext } from './ext.js';
+import { handleHiddenMessage } from './messages.js';
 
-function allowContentScript() {
-  const session = ext.storage && ext.storage.session;
-  // Chrome needs this; Firefox may not support it yet (then Hide lasts for the page only).
-  if (session && typeof session.setAccessLevel === 'function') {
-    Promise.resolve(session.setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' })).catch(() => {});
-  }
-}
-
-allowContentScript();
-ext.runtime.onStartup.addListener(allowContentScript);
-ext.runtime.onInstalled.addListener(allowContentScript);
+ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  const reply = handleHiddenMessage(message, sender, ext.runtime.id, ext.storage.session);
+  if (!reply) return false; // anything else: ignored, no answer
+  reply.then(sendResponse, () => sendResponse({ hidden: null }));
+  return true; // answer asynchronously
+});
 
 ext.action.onClicked.addListener(async (tab) => {
   if (!tab || tab.id == null) return;

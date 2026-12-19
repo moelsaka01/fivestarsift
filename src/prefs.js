@@ -1,37 +1,42 @@
 // Remembers that you pressed "Hide" for the rest of the browser session.
 //
-// Uses chrome.storage.session: Chrome keeps it in memory only, never writes it
-// to disk, clears it when Chrome closes, and Amazon's page can't read it (unlike
-// the page's own session storage). It holds one boolean and nothing else.
-// Where it isn't available (tests, screenshots) it falls back to page memory.
-
-export const HIDDEN_KEY = 'fivestarsiftHidden';
+// The content script doesn't touch storage itself. It asks FiveStarSift's own
+// background script with the single message in messages.js, and the background
+// keeps one boolean in storage.session: in memory only, never written to disk,
+// cleared when the browser closes, and unreadable by the page. (Firefox doesn't
+// give content scripts storage.session at all, so this works in both browsers.)
+// If the background can't be reached (tests, screenshots), it falls back to page memory.
 
 import { ext } from './ext.js';
+import { hiddenMessage, HIDDEN_KEY } from './messages.js';
 
-function sessionArea() {
-  return ext && ext.storage && ext.storage.session ? ext.storage.session : null;
+export { HIDDEN_KEY };
+
+function backgroundChannel() {
+  if (!ext || !ext.runtime || typeof ext.runtime.sendMessage !== 'function') return null;
+  return (message) => ext.runtime.sendMessage(message);
 }
 
-export function createPrefs(area = sessionArea()) {
+// `send` delivers a hiddenMessage() and resolves to { hidden: boolean }.
+export function createPrefs(send = backgroundChannel()) {
   let memory = false;
   return {
     async getHidden() {
-      if (!area) return memory;
+      if (!send) return memory;
       try {
-        const v = await area.get(HIDDEN_KEY);
-        return Boolean(v && v[HIDDEN_KEY]);
+        const r = await send(hiddenMessage());
+        return r && typeof r.hidden === 'boolean' ? r.hidden : memory;
       } catch {
         return memory;
       }
     },
     async setHidden(value) {
       memory = Boolean(value);
-      if (!area) return;
+      if (!send) return;
       try {
-        await area.set({ [HIDDEN_KEY]: memory });
+        await send(hiddenMessage(memory));
       } catch {
-        // Session storage unavailable: the choice still applies to this page.
+        // Background unreachable: the choice still applies to this page.
       }
     },
   };
