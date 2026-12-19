@@ -89,7 +89,9 @@ describe('2. non-English reviews: wording checks skip them, and the panel says s
     const body = renderContent(a);
     const note = body.querySelector('[data-part="language"]');
     expect(body.querySelector('[data-part="verdict"]').textContent).toBe('Only 8 reviews visible, low confidence: no suspicious signals (wording checked in 1 of 8)');
-    expect(note.textContent).toBe("7 of 8 reviews aren't in English. The wording checks (near-duplicates, incentive phrases, rating vs text, generic reviews) only read English, so they skipped them.");
+    // One line up front; the full explanation expands from it.
+    expect(note.querySelector('[data-part="language-summary"]').textContent).toBe('7 not in English, wording checks skipped them');
+    expect(note.querySelector('[data-part="language-detail"]').textContent).toBe("7 of 8 reviews aren't in English. The wording checks (near-duplicates, incentive phrases, rating vs text, generic reviews) only read English, so they skipped them.");
     // Shown right after the headline/confidence, before any signal or rating.
     expect(body.querySelector('[data-part="verdict"]').compareDocumentPosition(note) & 4).toBeTruthy();
     expect(note.compareDocumentPosition(body.querySelector('[data-part="rating"]')) & 4).toBeTruthy();
@@ -115,7 +117,8 @@ describe('2. non-English reviews: wording checks skip them, and the panel says s
     const a = analyze({ status: 'ok', pageType: 'product', reviews, problems: [], histogram: null, capabilities: { datesReadable: true, verifiedReadable: true } });
     const body = renderContent(a);
     expect(body.querySelector('[data-part="verdict"]').textContent).toBe('Wording not checked: none of the 3 visible reviews are in English');
-    expect(body.querySelector('[data-part="language"]').textContent).toMatch(/^None of the 3 visible reviews are in English/);
+    expect(body.querySelector('[data-part="language-summary"]').textContent).toBe('All 3 not in English, wording checks skipped them');
+    expect(body.querySelector('[data-part="language-detail"]').textContent).toMatch(/^None of the 3 visible reviews are in English/);
     expect(pillLabel(a)).toBe('FiveStarSift · wording not checked (not English)');
   });
 });

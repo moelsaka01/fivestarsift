@@ -31,7 +31,7 @@ import { parseSchema } from './schema.js';
 import { analyze } from './analyze.js';
 import { mountPanel } from './panel.js';
 import { createPrefs } from './prefs.js';
-import { choosePlacement, cornerPlacement, pillPlacement, AVOID_SELECTORS } from './placement.js';
+import { openPlacement, AVOID_SELECTORS } from './placement.js';
 import { siteTheme, watchTheme, themeKey } from './theme.js';
 
 const GIVE_UP_MS = 10000; // how long to wait for a lazily loaded reviews section
@@ -56,8 +56,13 @@ export function start(doc = document, win = window, { prefs = createPrefs(), sou
   let observed = null;
   let openedFromPill = false; // decides where the automatic position is
 
+  // The window minus its scrollbar, so a right-hand panel doesn't cover it.
+  const viewportWidth = () => {
+    const widths = [win.innerWidth, doc.documentElement.clientWidth].filter((w) => w > 0);
+    return widths.length ? Math.min(...widths) : 1280;
+  };
   const viewport = () => ({
-    width: win.innerWidth || doc.documentElement.clientWidth || 1280,
+    width: viewportWidth(),
     height: win.innerHeight || doc.documentElement.clientHeight || 800,
   });
 
@@ -68,9 +73,10 @@ export function start(doc = document, win = window, { prefs = createPrefs(), sou
     const rects = parsed ? Array.from(parsed.elements.values()).map((e) => e.getBoundingClientRect()) : [];
     const avoid = Array.from(doc.querySelectorAll(AVOID_SELECTORS.join(','))).map((e) => e.getBoundingClientRect());
     const vp = viewport();
-    let placement = openedFromPill ? pillPlacement(vp.width, vp.height, { avoid }) : { side: 'blocked' };
-    if (placement.side === 'blocked') placement = choosePlacement(rects, vp.width, { viewportHeight: vp.height, avoid });
-    if (placement.side === 'blocked' && fallbackToCorner) placement = cornerPlacement(vp.width, vp.height);
+    // Never over the header/nav, image or buy box: if no spot has the usual
+    // room and the user asked for the panel, it opens shorter where there is
+    // most room and scrolls inside.
+    const placement = openPlacement(rects, vp.width, vp.height, { avoid, fromPill: openedFromPill, userAsked: fallbackToCorner });
     panel.setPlacement(placement);
     return placement;
   }

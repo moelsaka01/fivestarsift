@@ -29,6 +29,9 @@ export const S = {
   // When signals that count toward the rating fired but moved it by less than 0.1.
   ratingUnchangedSmall: 'Rating unchanged: the signals moved it by less than 0.1',
   // Reviews not in English: said up front, right under the headline.
+  // One line, always shown; the full sentence (below) expands from it.
+  notEnglishShort: (k, n) => `${k === n ? (n === 1 ? 'Not' : `All ${n} not`) : `${k} not`} in English, wording checks skipped ${k === 1 ? 'it' : 'them'}`,
+  notEnglishMore: 'Why the wording checks skipped them',
   notEnglishSome: (k, n) => `${k} of ${n} reviews ${k === 1 ? "isn't" : "aren't"} in English. The wording checks (near-duplicates, incentive phrases, rating vs text, generic reviews) only read English, so they skipped ${k === 1 ? 'it' : 'them'}.`,
   notEnglishAll: (n) => `None of the ${n} visible reviews ${n === 1 ? 'is' : 'are'} in English, so the wording checks (near-duplicates, incentive phrases, rating vs text, generic reviews) couldn't run. Only the burst and unverified-purchase checks read other languages.`,
   wordingChecked: (english, n) => ` (wording checked in ${english} of ${n})`,
@@ -51,7 +54,7 @@ export const S = {
   infoOnly: "Information only: doesn't change the rating.",
   disclosedHeading: 'Disclosed:',
   vineNote: (n) => `${n} review${n === 1 ? ' is' : 's are'} marked "Vine Customer Review of Free Product". Amazon Vine reviewers get the item free and Amazon labels it, so these are not counted as suspicious.`,
-  moreReviewsHint: 'Only the top reviews are shown here. Open "See more reviews" to include more; FiveStarSift reads those pages only when you open them.',
+  moreReviewsHint: 'Top reviews only. Open "See more reviews" to check more.',
   footer: 'Signals are hints, not proof. Everything is computed in your browser; nothing is sent anywhere.',
   collapse: 'Hide',
   // Panel layout: stat tiles, the checklist, the rating line.

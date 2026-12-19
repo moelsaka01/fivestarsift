@@ -152,7 +152,16 @@ describe('reviews not in English', () => {
     const node = renderContent(state);
     expect([state.n, state.nonEnglish]).toEqual([8, 7]);
     expect(node.querySelector('[data-part="verdict"]').textContent).toBe(S.verdictLow(8, 0) + S.wordingChecked(1, 8));
-    expect(node.querySelector('[data-part="language"]').textContent).toBe(S.notEnglishSome(7, 8));
+    expect(node.querySelector('[data-part="language-summary"]').textContent).toBe('7 not in English, wording checks skipped them');
+    const lang = node.querySelector('button.lang-row');
+    const detail = node.querySelector('[data-part="language-detail"]');
+    expect(detail.textContent).toBe(S.notEnglishSome(7, 8));
+    expect([lang.getAttribute('aria-expanded'), detail.hidden]).toEqual(['false', true]);
+    expect(lang.getAttribute('aria-controls')).toBe(detail.id);
+    lang.click();
+    expect([lang.getAttribute('aria-expanded'), detail.hidden]).toEqual(['true', false]);
+    lang.click();
+    expect(detail.hidden).toBe(true);
     const dup = row(node, 'duplicate');
     expect(dup.getAttribute('data-status')).toBe('not-applicable');
     expect(dup.querySelector('.check-status').textContent).toBe(S.checkSkipped);
@@ -168,7 +177,8 @@ describe('reviews not in English', () => {
     const node = renderContent(all);
     expect(all.nonEnglish).toBe(state.n);
     expect(node.querySelector('[data-part="verdict"]').textContent).toBe(S.verdictNoEnglish(state.n));
-    expect(node.querySelector('[data-part="language"]').textContent).toBe(S.notEnglishAll(state.n));
+    expect(node.querySelector('[data-part="language-summary"]').textContent).toBe(`All ${state.n} not in English, wording checks skipped them`);
+    expect(node.querySelector('[data-part="language-detail"]').textContent).toBe(S.notEnglishAll(state.n));
     for (const id of ['duplicate', 'incentive', 'mismatch', 'shortGeneric']) {
       const r = row(node, id);
       expect(r.getAttribute('data-status'), id).toBe('not-applicable');
@@ -359,4 +369,36 @@ describe('the rating line agrees with the checks', () => {
       else expect(ratingText(node).startsWith(counted ? S.ratingUnchangedSmall : `${S.ratingUnchanged} ·`)).toBe(true);
       if (counted && !state.rating.changed) expect(Math.abs(state.rating.alpha * (state.rating.weightedVisibleAverage - state.rating.visibleAverage))).toBeLessThan(0.1);
     });
+});
+
+describe('compact layout', () => {
+  it('the one-line language summary: counts, singular and plural', () => {
+    expect(S.notEnglishShort(2, 11)).toBe('2 not in English, wording checks skipped them');
+    expect(S.notEnglishShort(1, 13)).toBe('1 not in English, wording checks skipped it');
+    expect(S.notEnglishShort(8, 8)).toBe('All 8 not in English, wording checks skipped them');
+    expect(S.notEnglishShort(1, 1)).toBe('Not in English, wording checks skipped it');
+  });
+
+  it('the "See more reviews" hint is short', () => {
+    expect(S.moreReviewsHint).toBe('Top reviews only. Open "See more reviews" to check more.');
+    expect(S.moreReviewsHint.length).toBeLessThanOrEqual(60);
+  });
+
+  it('an expanded language note stays open when the panel is redrawn', () => {
+    document.getElementById('fivestarsift-host')?.remove();
+    const { state } = stateFor('product-page-de.html');
+    const p = mountPanel(document);
+    p.update(state);
+    p.expand();
+    p.shadow.querySelector('button.lang-row').click();
+    p.update(state);
+    expect(p.shadow.querySelector('[data-part="language-detail"]').hidden).toBe(false);
+    expect(p.shadow.querySelector('button.lang-row').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('"visible" sits beside the count in the Reviews tile', () => {
+    const { state } = stateFor('product-page-us.html');
+    const t = renderContent(state).querySelector('[data-tile="reviews"] .tile-main');
+    expect([...t.children].map((c) => c.className)).toEqual(['tile-value', 'tile-sub']);
+  });
 });

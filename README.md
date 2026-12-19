@@ -81,14 +81,15 @@ Each page was opened once; the results come from [`scripts/check-schema-sites.mj
 
 - **On page load it's a pill, never a panel.** It sits at the bottom left, away from the price and Add to Cart, and its label gives the result: "FiveStarSift · 2 signals", "FiveStarSift · no signals, low confidence", "FiveStarSift · no reviews", or, in red, "FiveStarSift · couldn't read reviews".
 - **It opens by itself only when the reviews section scrolls into view**, and only once per page. On pages with no reviews it never opens by itself. Clicking the pill always opens it.
-- **It never covers the product image or the buy box.** Before opening it checks where the product image (`#imageBlock`, `#main-image-container`, `#imgTagWrapperId`), the price and Add to Cart are on screen, and only uses a spot that's clear of all of them. It may make itself shorter (down to 200px, then it scrolls) to fit below the image. If nowhere is clear, it doesn't open by itself; it stays a pill and tries again as you scroll.
+- **It never covers Amazon's header and navigation, the product image or the buy box.** Before opening it checks where the header and category bar (`#navbar-main`, `#nav-subnav`), the product image (`#imageBlock`, `#main-image-container`, `#imgTagWrapperId`), the price and Add to Cart are on screen, and only uses a spot that's clear of all of them. It may make itself shorter (down to 200px, then it scrolls) to fit below the image. If nowhere is clear, it doesn't open by itself; it stays a pill and tries again as you scroll.
 - **Where it goes when it opens by itself** (or from the toolbar button), in order of preference:
   1. beside the reviews column, not over it (on a product page that's the star-breakdown column on the left; on an all-reviews page whichever side has more room);
   2. the bottom-left corner;
-  3. a free gap between the areas it avoids, e.g. between the image and the buy box at the top of a short window.
+  3. a free gap between the areas it avoids, e.g. between the image and the buy box at the top of the page (shortened to stay below the price);
+  4. the bottom-right corner.
 
   It's 300px wide, narrower if the gap is.
-- **Clicking the pill opens it right above the pill**, so the two are never on opposite sides of the screen. It makes itself shorter to stay clear of the product image and buy box; only if even a 200px panel there would cover them does it open in one of the spots above instead (and if none of those is clear either, above the pill anyway, since you asked for it).
+- **Clicking the pill opens it right above the pill**, so the two are never on opposite sides of the screen. It makes itself shorter to stay clear of the product image and buy box; only if even a 200px panel there would cover them does it open in one of the spots above instead. If none of those has 200px free, it opens where there's the most free room and makes itself that short (it scrolls inside) rather than cover anything. Only a window with not even 96px free anywhere makes it overlap, by as little as possible.
 - **The pill stays put.** It stays visible while the panel is open; clicking it again closes the panel (for this page only; **Hide** remembers).
 - **You can move it.** Drag the panel by its title bar (the "FiveStarSift" bar; the cursor shows a hand) with a mouse, a finger or a pen. **Hide** and the panel's content don't start a drag. Or click or Tab to the title bar and use the arrow keys: 10px per press, 50px with Shift. It always stays inside the window and off the page's scrollbar, also when you resize the window. Once you've moved it, FiveStarSift stops repositioning it on that page; double-click the title bar to put it back in its automatic spot. The position isn't remembered: the next page starts in the automatic spot again.
 - **The pill is on screen from the start.** It's added as soon as the page's HTML has loaded (`document_end`), outside Amazon's `<body>` so Amazon's scripts can't remove or move it, and on top of the page. During the first few seconds it checks that nothing covers it (a cookie bar, a chat button); if something does, it moves up above it.
@@ -104,7 +105,7 @@ Top to bottom:
 - **Checks.** One row for every check, in the same order every time. A check that found nothing says **none** next to a neutral icon. One that fired has an amber icon and a count such as **3 of 11**; click it to see the explanation, a tag saying whether it **counts toward the adjusted rating** or is **information only**, and **Examples** buttons that scroll to and highlight those reviews on the page. A check that couldn't run says **couldn't run** and why (for example, the reviews aren't in English, or there are too few dated reviews).
 - **Rating.** The adjusted rating (visible reviews only) is shown only when it differs from Amazon's average by 0.1 or more after rounding. Otherwise the panel says **"Rating unchanged · Amazon shows 4.2"**, or, if signals that count toward it fired but moved it by less than 0.1, **"Rating unchanged: the signals moved it by less than 0.1 · Amazon shows 4.6"**. Only reviews flagged for **near-duplicate wording** or **incentivised phrases** can move it; the other four signals are information only.
 - **Disclosed.** Amazon Vine reviews (labelled "Vine Customer Review of Free Product") are listed separately and not counted as suspicious.
-- **Not in English.** If some visible reviews aren't in English, a grey note right under the headline says how many and that the wording checks skipped them.
+- **Not in English.** If some visible reviews aren't in English, a one-line note right under the headline says so ("2 not in English, wording checks skipped them"); click it for the full explanation.
 - **Couldn't check.** Anything else that could not be read, and why. Nothing is silently skipped.
 - **Footer.** "Signals are hints, not proof. Everything is computed in your browser; nothing is sent anywhere."
 
@@ -281,7 +282,7 @@ npm run screenshots    # re-renders docs/*.png with your installed Chrome (headl
 - `src/analyze.js`: adjusted rating
 - `src/panel.js`: the UI (header, tiles, checklist, rating, footer, pill), including moving the panel by its title bar or the arrow keys
 - `src/theme.js`: reads the page's colours, font and radius, enforces contrast, and builds the panel's CSS variables
-- `src/placement.js`: where the panel goes (beside the reviews or above the pill, off the image and buy box) and keeping a moved panel inside the window
+- `src/placement.js`: where the panel goes (beside the reviews or above the pill, off the header, image and buy box, shortened if need be) and keeping a moved panel inside the window
 - `src/prefs.js`: remembers Hide for the session; `src/messages.js`: the one message it sends to the background script
 - `src/strings.js`: every user-facing string; a test enforces the "never say fake or detected" rule
 
