@@ -29,8 +29,8 @@ These are rendered on **synthetic test pages** (invented products and reviews th
 | Browser | Status |
 |---|---|
 | Chrome, Edge, Brave, Opera on Windows, macOS, Linux | Supported: load `dist/` unpacked. Developed and checked in Chrome on Windows; the others are Chromium browsers that load the same folder but haven't been tried. |
-| Firefox desktop (140+) | Supported: `npm run build:firefox`, then load `dist-firefox/`. Mozilla's `addons-linter` passes with no errors or warnings. Not yet loaded in a real Firefox. |
-| Firefox for Android (142+) | Same `dist-firefox/` build; the panel fits a 380px-wide screen (see the screenshot). Not tried on a phone; a temporary install there needs `web-ext` and USB debugging. |
+| Firefox desktop (140+) | Supported: `npm run build:firefox`, then load `dist-firefox/`. Checked in Firefox 162 on Windows (December 2026) on local copies of the synthetic test pages: loads as a temporary add-on with exactly the three permissions; pill, auto-open, Hide, the amazon.de and "See more reviews" pages, "couldn't read reviews", and the toolbar button all work. One difference: **Hide** lasts only for the current page (see below). Mozilla's `addons-linter` passes with no errors or warnings. |
+| Firefox for Android (142+) | Same `dist-firefox/` build. The panel fits a 380px-wide screen, checked in Chrome and in Firefox's engine. Not tried on a phone; a temporary install there needs `web-ext` and USB debugging. |
 | Chrome for Android | Not possible: Chrome for Android doesn't run extensions, and Google has said it has no plans to add them. |
 | Safari (macOS, iOS, iPadOS) | Not yet (needs a Mac and an Apple developer account). |
 
@@ -84,7 +84,7 @@ Each page was opened once; the results come from [`scripts/check-schema-sites.mj
   It's 300px wide, narrower if the gap is. If you click the pill and none of these is clear, it opens in the bottom-left corner anyway, since you asked for it.
 - **The pill stays put.** The panel always opens above the pill, which stays visible; clicking the pill again closes the panel (for this page only; **Hide** remembers).
 - **The pill is on screen from the start.** It's added as soon as the page's HTML has loaded (`document_end`), outside Amazon's `<body>` so Amazon's scripts can't remove or move it, and on top of the page. During the first few seconds it checks that nothing covers it (a cookie bar, a chat button); if something does, it moves up above it.
-- **Hide is remembered for the browser session.** After **Hide**, it stays a pill on every Amazon page until you click the pill again or restart Chrome.
+- **Hide is remembered for the browser session.** After **Hide**, it stays a pill on every Amazon page until you click the pill again or restart Chrome. (In Firefox, for the current page only; see "Known gaps in v0.3".)
 
 ## What it shows
 
@@ -129,11 +129,13 @@ Four amazon.ae product pages saved in December 2026 (kept locally in the git-ign
 
 "Reviews on page" is an independent count of review blocks, dates and star icons in the whole saved document; all three matched the parser on every page. amazon.ae uses newer markup (`reviewTitle`, `reviewRichContentContainer`, and a separate "Top reviews from other countries" list); a synthetic copy of that structure (`test/fixtures/synthetic/product-page-ae.html`) keeps it under test in the repo.
 
-### Untested in v0.3
+### Known gaps in v0.3
 
 - **"See more reviews" pages.** On amazon.ae these open at `/portal/customer-reviews/…`; FiveStarSift now runs there, and if the usual review-list container (`#cm_cr-review_list`) is missing it reads the reviews from wherever they are on the page. That's tested only on synthetic pages: no real "See more reviews" page has been saved and checked yet.
 - **Product pages on every store except amazon.ae.** Only amazon.ae product pages have been checked against real saved pages (and live in Chrome). The other 20 storefronts are matched and their languages handled, but checked only on synthetic pages (an amazon.de one is in the repo).
-- **Firefox.** The build passes Mozilla's linter but hasn't been loaded in a real Firefox yet. In Firefox, **Hide** may last only for the current page instead of the browser session (Firefox's support for content scripts reading `storage.session` is unclear), and it falls back to that rather than storing anything on disk.
+- **Firefox: Hide lasts for the current page only.** Firefox 162 doesn't give content scripts `storage.session` (it's `undefined` there, and `setAccessLevel` doesn't exist), so FiveStarSift keeps the choice in page memory instead: no error, and nothing is written to disk. Opening another Amazon page shows the pill again and it can auto-open.
+- **Firefox: the toolbar button on Firefox's own `about:` pages does nothing visible.** On other pages it can't run (e.g. addons.mozilla.org) it shows the "!" badge and explains why, as in Chrome.
+- **Firefox on a real Amazon page and on Android.** The Firefox checks used local copies of the synthetic pages, not live Amazon, and no phone.
 
 ## When Amazon's layout changes
 
