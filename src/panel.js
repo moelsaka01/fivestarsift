@@ -4,6 +4,7 @@
 
 import { S, SIGNAL_TEXT } from './strings.js';
 import { snippet } from './text.js';
+import { clampPosition } from './placement.js';
 
 const HOST_ID = 'fivestarsift-host';
 // A custom tag, not a <div>, so the page's generic div styles can't touch it.
@@ -16,6 +17,9 @@ const CSS = `
   box-shadow: 0 6px 24px rgba(0,0,0,.18); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid #eceef0;
   position: sticky; top: 0; background: #fff; }
+.head { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.panel.dragging .head { cursor: grabbing; }
+.head:focus-visible { outline: 2px solid #2271b1; outline-offset: -2px; }
 .brand { font-weight: 700; letter-spacing: .2px; }
 .head button { border: 0; background: none; cursor: pointer; color: #50575e; font: inherit; padding: 2px 6px; border-radius: 4px; }
 .head button:hover { background: #f0f1f2; }
@@ -218,10 +222,24 @@ export function pillLabel(state) {
   return S.pillLooking;
 }
 
+// Moving the panel by hand: arrow keys move it this far (Shift: further), and
+// a pointer must travel DRAG_THRESHOLD px before a press on the title bar
+// becomes a drag (so clicks and double-clicks don't move it).
+export const MOVE_STEP = 10;
+export const MOVE_STEP_BIG = 50;
+export const DRAG_THRESHOLD = 3;
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
 // Starts COLLAPSED (a small pill at the bottom left) so it never covers the
 // price or the Add to Cart button. content.js decides when to expand. The pill
 // stays on screen while the panel is open, and the panel sits above it.
-export function mountPanel(doc = document, { onHide = () => {}, onPillClick = () => {} } = {}) {
+//
+// The user can move the expanded panel by its title bar (pointer events, so
+// mouse, touch and pen) or with the arrow keys. A moved panel stays where the
+// user put it, kept inside the window, until they double-click the title bar
+// (onReset) or leave the page. The position lives only in this closure: it is
+// never stored or sent anywhere.
+export function mountPanel(doc = document, { onHide = () => {}, onPillClick = () => {}, onReset = () => {} } = {}) {
   let host = doc.getElementById(HOST_ID);
   if (!host) {
     host = doc.createElement(HOST_TAG);
@@ -237,8 +255,88 @@ export function mountPanel(doc = document, { onHide = () => {}, onPillClick = ()
   let lastElements = new Map();
   let placement = null;
   let lift = 0; // extra px above the bottom edge, if something covers the corner
+  let manual = null; // { left, top } once the user has moved the panel
+  let drag = null; // the pointer press on the title bar, while it lasts
+  const win = doc.defaultView || window;
+
+  // The window minus its scrollbars (clientWidth/Height), so a moved panel
+  // never covers the page's scrollbar.
+  function visibleArea() {
+    const de = doc.documentElement;
+    const pick = (inner, client, fallback) => (inner && client ? Math.min(inner, client) : inner || client || fallback);
+    return { width: pick(win.innerWidth, de.clientWidth, 1280), height: pick(win.innerHeight, de.clientHeight, 800) };
+  }
+  const panelNode = () => shadow.querySelector('.panel');
+
+  // Puts a moved panel at `manual`, clamped to the visible area.
+  function applyManual(node = panelNode()) {
+    if (!node || !manual) return;
+    const r = node.getBoundingClientRect();
+    const area = visibleArea();
+    manual = clampPosition({ left: manual.left, top: manual.top, width: r.width, height: r.height }, area.width, area.height);
+    node.style.left = `${manual.left}px`;
+    node.style.top = `${manual.top}px`;
+    node.style.bottom = 'auto';
+    node.setAttribute('data-side', 'moved');
+  }
+  function moveTo(left, top) {
+    manual = { left, top };
+    applyManual();
+  }
+  function currentTopLeft() {
+    if (manual) return manual;
+    const r = panelNode().getBoundingClientRect();
+    return { left: r.left, top: r.top };
+  }
+  const onButton = (e) => Boolean(e.target && e.target.closest && e.target.closest('button'));
+
+  function wireTitleBar(head) {
+    head.addEventListener('pointerdown', (e) => {
+      // The Hide button (and any other button) never starts a drag; only the
+      // primary button of a mouse, or a touch or pen contact.
+      if (onButton(e) || e.isPrimary === false || (e.button !== undefined && e.button !== 0)) return;
+      const { left, top } = currentTopLeft();
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left, top, moving: false };
+      try { if (head.setPointerCapture && e.pointerId !== undefined) head.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
+    });
+    head.addEventListener('dblclick', (e) => {
+      if (onButton(e) || !manual) return;
+      manual = null;
+      draw();
+      onReset();
+    });
+    head.addEventListener('keydown', (e) => {
+      const dir = ARROWS[e.key];
+      if (!dir || e.target !== head || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); // don't scroll the page
+      const step = e.shiftKey ? MOVE_STEP_BIG : MOVE_STEP;
+      const { left, top } = currentTopLeft();
+      moveTo(left + dir[0] * step, top + dir[1] * step);
+    });
+  }
+  // On the window, not the title bar: the panel is redrawn when the page's
+  // reviews change, and a drag must survive that.
+  win.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.moving && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    if (!drag.moving) { drag.moving = true; const n = panelNode(); if (n) n.classList.add('dragging'); }
+    e.preventDefault();
+    moveTo(drag.left + dx, drag.top + dy);
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    const n = panelNode();
+    if (n) n.classList.remove('dragging');
+  };
+  win.addEventListener('pointerup', endDrag);
+  win.addEventListener('pointercancel', endDrag);
 
   function draw() {
+    const active = shadow.activeElement;
+    const refocus = active && active.classList && active.classList.contains('head');
     shadow.replaceChildren(el('style', {}, CSS));
     const warn = lastState.status === 'not-found' || lastState.status === 'unreadable';
     const pill = el('button', {
@@ -252,11 +350,14 @@ export function mountPanel(doc = document, { onHide = () => {}, onPillClick = ()
     if (lift) pill.style.bottom = `${16 + lift}px`;
     shadow.append(pill);
     if (!expanded) return;
-    const panel = el('div', { class: 'panel', role: 'complementary', 'aria-label': S.appName, 'data-side': placement ? placement.side : 'corner' },
-      el('div', { class: 'head' },
-        el('span', { class: 'brand' }, S.appName),
-        el('button', { type: 'button', onclick: () => { expanded = false; draw(); onHide(); } }, S.collapse)),
-      renderContent(lastState, lastElements));
+    const head = el('div', { class: 'head', tabindex: '0', role: 'group', 'aria-label': S.moveHint, 'data-part': 'title-bar' },
+      el('span', { class: 'brand' }, S.appName),
+      el('button', { type: 'button', onclick: () => { expanded = false; draw(); onHide(); } }, S.collapse));
+    wireTitleBar(head);
+    const panel = el('div', {
+      class: drag && drag.moving ? 'panel dragging' : 'panel', role: 'complementary', 'aria-label': S.appName,
+      'data-side': manual ? 'moved' : placement ? placement.side : 'corner',
+    }, head, renderContent(lastState, lastElements));
     if (placement && placement.side !== 'blocked') {
       panel.style.left = `${Math.round(placement.left)}px`;
       panel.style.width = `${Math.round(placement.width)}px`;
@@ -264,6 +365,8 @@ export function mountPanel(doc = document, { onHide = () => {}, onPillClick = ()
     }
     panel.style.bottom = `${(placement && placement.bottom ? placement.bottom : 56) + lift}px`;
     shadow.append(panel);
+    if (manual) applyManual(panel);
+    if (refocus) head.focus();
   }
 
   draw();
@@ -277,6 +380,10 @@ export function mountPanel(doc = document, { onHide = () => {}, onPillClick = ()
     collapse() { if (expanded) { expanded = false; draw(); } },
     isExpanded: () => expanded,
     setPlacement(p) { placement = p; if (expanded) draw(); },
+    // True once the user has moved the panel on this page (until a reset).
+    isMoved: () => manual !== null,
+    // After a window resize: pull a moved panel back inside the window.
+    keepOnScreen() { applyManual(); },
     setLift(px) { if (px !== lift) { lift = px; draw(); } },
     getLift: () => lift,
     pill: () => shadow.querySelector('.pill'),

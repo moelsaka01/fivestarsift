@@ -49,6 +49,7 @@ export const S = {
   moreReviewsHint: 'Only the top reviews are shown here. Open "See more reviews" to include more; FiveStarSift reads those pages only when you open them.',
   footer: 'Signals are hints, not proof. Everything is computed in your browser; nothing is sent anywhere.',
   collapse: 'Hide',
+  moveHint: 'FiveStarSift panel. To move it, drag this title bar, or focus it and use the arrow keys (Shift + arrow moves further). Double-click the title bar to put the panel back.',
   expand: 'FiveStarSift',
   close: 'Close',
 };

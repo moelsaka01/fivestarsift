@@ -15,9 +15,15 @@
 //     (never on "no reviews" pages);
 //   - "Hide" is remembered for the rest of the browser session (see prefs.js);
 //     clicking the pill expands it and turns auto-expand back on;
-//   - when expanded it sits beside the reviews column, never over the product
-//     image, the price or Add to Cart (see placement.js); opened by a click
-//     with no safe spot, it goes in the bottom-left corner above the pill;
+//   - when it opens by itself (or from the toolbar button) it sits beside the
+//     reviews column, never over the product image, the price or Add to Cart
+//     (see placement.js); opened by a click with no safe spot, it goes in the
+//     bottom-left corner above the pill;
+//   - opened by clicking the pill, it opens just above the pill (shortened to
+//     stay clear of the image and buy box), or beside the reviews if even a
+//     short panel there would cover them;
+//   - the user can move it (panel.js); once moved, nothing here repositions
+//     it on this page until they double-click its title bar;
 //   - the pill is checked to be on screen and uncovered while the page loads.
 
 import { parsePage } from './parser.js';
@@ -25,7 +31,7 @@ import { parseSchema } from './schema.js';
 import { analyze } from './analyze.js';
 import { mountPanel } from './panel.js';
 import { createPrefs } from './prefs.js';
-import { choosePlacement, cornerPlacement, AVOID_SELECTORS } from './placement.js';
+import { choosePlacement, cornerPlacement, pillPlacement, AVOID_SELECTORS } from './placement.js';
 
 const GIVE_UP_MS = 10000; // how long to wait for a lazily loaded reviews section
 const DEBOUNCE_MS = 600;
@@ -47,18 +53,22 @@ export function start(doc = document, win = window, { prefs = createPrefs(), sou
   let sectionVisible = false;
   let io = null;
   let observed = null;
+  let openedFromPill = false; // decides where the automatic position is
 
   const viewport = () => ({
     width: win.innerWidth || doc.documentElement.clientWidth || 1280,
     height: win.innerHeight || doc.documentElement.clientHeight || 800,
   });
 
-  // fallbackToCorner: the user clicked the pill, so open even with no safe spot.
+  // fallbackToCorner: the user asked for the panel, so open even with no safe spot.
+  // A panel the user has moved is left where it is.
   function place({ fallbackToCorner = false } = {}) {
+    if (panel.isMoved()) return { side: 'moved' };
     const rects = parsed ? Array.from(parsed.elements.values()).map((e) => e.getBoundingClientRect()) : [];
     const avoid = Array.from(doc.querySelectorAll(AVOID_SELECTORS.join(','))).map((e) => e.getBoundingClientRect());
     const vp = viewport();
-    let placement = choosePlacement(rects, vp.width, { viewportHeight: vp.height, avoid });
+    let placement = openedFromPill ? pillPlacement(vp.width, vp.height, { avoid }) : { side: 'blocked' };
+    if (placement.side === 'blocked') placement = choosePlacement(rects, vp.width, { viewportHeight: vp.height, avoid });
     if (placement.side === 'blocked' && fallbackToCorner) placement = cornerPlacement(vp.width, vp.height);
     panel.setPlacement(placement);
     return placement;
@@ -73,14 +83,18 @@ export function start(doc = document, win = window, { prefs = createPrefs(), sou
     onPillClick: () => {
       sessionHidden = false;
       prefs.setHidden(false);
+      openedFromPill = true;
       place({ fallbackToCorner: true });
     },
+    // Double-click on the title bar: back to the automatic position.
+    onReset: () => place({ fallbackToCorner: true }),
   });
 
   function maybeAutoExpand() {
     if (autoExpanded || hiddenOnThisPage || sessionHidden !== false) return;
     if (!sectionVisible || !AUTO_EXPAND_STATUSES.has(status) || panel.isExpanded()) return;
     // Would it cover the price or Add to Cart? Then stay a pill and try again on scroll.
+    openedFromPill = false;
     if (place().side === 'blocked') return;
     autoExpanded = true;
     panel.expand();
@@ -148,7 +162,7 @@ export function start(doc = document, win = window, { prefs = createPrefs(), sou
 
   run();
   // The toolbar button opens it straight away, wherever there's room.
-  const open = () => { run(); place({ fallbackToCorner: true }); panel.expand(); };
+  const open = () => { run(); openedFromPill = false; place({ fallbackToCorner: true }); panel.expand(); };
   if (openNow) open();
   // ondemand.js finds a running copy here (same extension, same page) and opens it.
   win.__fivestarsiftApp = { open };
@@ -157,7 +171,12 @@ export function start(doc = document, win = window, { prefs = createPrefs(), sou
     timer = setTimeout(run, DEBOUNCE_MS);
   });
   observer.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
-  win.addEventListener('resize', () => { keepPillVisible(); if (panel.isExpanded()) place({ fallbackToCorner: true }); });
+  win.addEventListener('resize', () => {
+    keepPillVisible();
+    if (!panel.isExpanded()) return;
+    if (panel.isMoved()) panel.keepOnScreen();
+    else place({ fallbackToCorner: true });
+  });
   win.addEventListener('scroll', () => { if (sectionVisible && !autoExpanded) maybeAutoExpand(); }, { passive: true });
   // Make sure "couldn't read reviews" is shown even if the page never changes again.
   setTimeout(run, GIVE_UP_MS + 50);

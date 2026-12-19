@@ -80,6 +80,23 @@ export function cornerPlacement(viewportWidth, viewportHeight, opts = {}) {
   };
 }
 
+// Opened from the pill: the bottom-left corner, just above the pill, shortened
+// to stay clear of the image and buy box. 'blocked' if even MIN_HEIGHT would
+// cover one of them (the caller then uses choosePlacement instead).
+export function pillPlacement(viewportWidth, viewportHeight, opts = {}) {
+  const corner = cornerPlacement(viewportWidth, viewportHeight, opts);
+  const avoid = (opts.avoid || []).filter((r) => r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < viewportHeight);
+  const maxHeight = fitHeight(corner, avoid, viewportHeight, corner.bottom);
+  return maxHeight == null ? { ...corner, side: 'blocked' } : { ...corner, maxHeight };
+}
+
+// A panel the user moved: keep all of it inside the visible area (the window
+// minus its scrollbars), so it can't be dragged off screen or over a scrollbar.
+export function clampPosition({ left, top, width, height }, areaWidth, areaHeight) {
+  const clamp = (v, max) => Math.round(Math.min(Math.max(0, v), Math.max(0, max)));
+  return { left: clamp(left, areaWidth - width), top: clamp(top, areaHeight - height) };
+}
+
 export function choosePlacement(reviewRects, viewportWidth, opts = {}) {
   const width = opts.width || defaultWidth(viewportWidth);
   const min = opts.minWidth || MIN_WIDTH;
