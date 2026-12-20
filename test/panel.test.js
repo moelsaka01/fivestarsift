@@ -110,7 +110,7 @@ describe('wording rule: never says "fake" or "detected"', () => {
       node.querySelectorAll('.ex button').forEach((b) => b.remove());
       expect(node.textContent, f).not.toMatch(FORBIDDEN);
     }
-  });
+  }, 30000); // parses and renders every synthetic page (~2.5 s): room for a cold or busy machine
   it('in every string the extension can show', () => {
     const fake = { detail: { count: 1, n: 2, windowDays: 3, spanDays: 9, pairs: 1, maxSimilarity: 0.9, share5: 0.5, shareOther: 0.1 }, flaggedIds: ['a'] };
     const all = [];

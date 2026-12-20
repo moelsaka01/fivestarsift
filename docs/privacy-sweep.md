@@ -69,3 +69,11 @@ Added in this sweep:
 - `video-out/`, `recordings/`, `*.webm` and `*.wav` (recordings and large video in progress);
 - `*_files/`, `*.mhtml`, `*.mht` and `*.har` (saved pages and browser captures anywhere);
 - `.env` and `.env.*`.
+
+## Re-run after the launch-prep commit (76576f6)
+
+14 commits, 276 blobs. The new commit adds nothing personal:
+- `docs/demo.gif` (1.0 MB) and `docs/demo.mp4` (0.7 MB) exceed the 300 KB flag. Both were recorded on the synthetic demo page only.
+- Two "phone number" matches in `scripts/video/sample-frames.mjs` are SVG `viewBox` numbers.
+- The email-, path- and review-ID-shaped matches in this file are the search patterns and the noreply example above, not real data.
+- Everything else is the items listed above.
