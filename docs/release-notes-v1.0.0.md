@@ -4,6 +4,8 @@ Signals are hints, not proof. It never calls a review fake.
 
 Not affiliated with, endorsed by, or sponsored by Amazon or any store.
 
+**Watch:** [the 1-minute video](https://youtu.be/1r8YVMfMEDc) or [the Short](https://youtube.com/shorts/zckB8o4FH8I).
+
 ## Install
 
 FiveStarSift isn't in the Chrome Web Store or Firefox Add-ons, so you load it yourself.

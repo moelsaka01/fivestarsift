@@ -1,6 +1,6 @@
 # Launch posts (drafts)
 
-Drafts only: nothing here has been posted. Replace `REPO_URL` with https://github.com/moelsaka01/fivestarsift once the repo is public, and `VIDEO_URL` with the YouTube link.
+Drafts; the user posts them. Video: https://youtu.be/1r8YVMfMEDc (Short: https://youtube.com/shorts/zckB8o4FH8I).
 
 Rules followed: first person, no hype, no "AI-powered", never "fake detector" or "detects fakes", signals are hints.
 
@@ -12,7 +12,7 @@ Rules followed: first person, no hype, no "AI-powered", never "fake detector" or
 
 > Show HN: FiveStarSift – an extension that explains warning signs in reviews
 
-**URL:** REPO_URL
+**URL:** https://github.com/moelsaka01/fivestarsift
 
 **First comment:**
 
@@ -40,7 +40,7 @@ Rules followed: first person, no hype, no "AI-powered", never "fake detector" or
 >
 > What I cared about most: it runs entirely in your browser. No server, no account, nothing sent anywhere. And it never calls a review fake. These are hints, not proof, and it tells you when the sample is too small to say much.
 >
-> Feedback welcome, especially where it gets things wrong: REPO_URL
+> Feedback welcome, especially where it gets things wrong: https://github.com/moelsaka01/fivestarsift
 
 ---
 
@@ -53,29 +53,29 @@ Rules followed: first person, no hype, no "AI-powered", never "fake detector" or
 > It checks the visible reviews for near-duplicate wording, "free product for review" phrases, ratings that contradict the text, bursts on the same days, and generic one-liners, with links to examples. Hints, not proof: it never calls a review fake.
 
 **3/3**
-> Everything runs in your browser: no server, no account, no network requests. Wording checks are English-only, and it only sees reviews on the page, so it says when confidence is low. Code and install steps: REPO_URL
+> Everything runs in your browser: no server, no account, no network requests. Wording checks are English-only, and it only sees reviews on the page, so it says when confidence is low. Code and install steps: https://github.com/moelsaka01/fivestarsift
 
 ---
 
 ## YouTube
 
-**Title** (under 70 characters):
+Posted by the user: https://youtu.be/1r8YVMfMEDc and the Short https://youtube.com/shorts/zckB8o4FH8I. The title, description and tags used are below; credits match `docs/video/credits.md`.
 
-> I built a free, private browser extension that checks product reviews
+**Title:** Can you trust those 5-star reviews? Meet FiveStarSift
 
 **Description:**
 
-> FiveStarSift is a free, open-source browser extension for Chrome and Firefox. It explains warning signs in the reviews already on the page: near-duplicate wording, "free product for review" phrases, star ratings that don't match the text, bursts of reviews on the same days, and very short generic reviews.
+> Is that 4.2-star rating telling the whole story? FiveStarSift is a free, open-source browser extension for Chrome and Firefox. It points out warning signs in the reviews you're already looking at: near-duplicate wording, "free product" mentions, star ratings that don't match the text, bursts of reviews, and short, generic reviews.
 >
-> It doesn't call reviews fake; it can't prove that. These are hints, with examples you can check yourself.
+> It never calls a review fake. It shows what it noticed, how sure it can be, and what it couldn't check.
 >
-> Everything runs in your browser. No server, no account, nothing sent anywhere.
+> Everything runs in your browser. No account, no server, nothing sent. It works automatically on Amazon product and review pages, and on any other site only when you click its button. The wording checks understand English only.
 >
-> Code and install steps: REPO_URL
+> Get it (free): https://github.com/moelsaka01/fivestarsift/releases
+> Source code: https://github.com/moelsaka01/fivestarsift
 >
-> Limits: the wording checks understand English only; it reads only the reviews visible on the page; on Amazon it runs by itself, on other sites only when you click its button.
->
-> The demo in this video uses a synthetic test page: an invented product and invented reviews.
-> Voices: Kokoro-82M by hexgrad (Apache 2.0), via kokoro-onnx (MIT). No music.
->
-> Not affiliated with, endorsed by, or sponsored by Amazon or any store.
+> Voices: Orpheus TTS by Canopy Labs, built-in voices (not cloned). Built with Llama. Audio decoder: SNAC (MIT).
+> Music: "Carefree" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/
+> Demo recorded on a synthetic test page with an invented product and invented reviews. Not affiliated with, endorsed by, or sponsored by Amazon or any store.
+
+**Tags:** FiveStarSift, Amazon reviews, review checker, online shopping tips, browser extension, Chrome extension, Firefox add-on, Fakespot alternative, open source, privacy, product reviews, shopping tips, how to read Amazon reviews, review analysis, free extension, consumer tips, smart shopping, ecommerce, tech tips, free software

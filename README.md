@@ -6,6 +6,8 @@ A free, open-source browser extension that explains warning signs in the reviews
 
 <sub>Recorded on a synthetic test page (invented product and reviews), not a real store page.</sub>
 
+**Watch:** [the 1-minute video](https://youtu.be/1r8YVMfMEDc) or [the Short](https://youtube.com/shorts/zckB8o4FH8I).
+
 - **Plain-language signals.** Near-duplicate wording, incentive phrases, star rating vs text, bursts of reviews, and more, each with links to example reviews on the page.
 - **Hints, not verdicts.** It never calls a review fake. It shows what it noticed, how sure it can be, and what it couldn't check.
 - **Runs only where you are.** Amazon product and review pages automatically; any other site only when you click its toolbar button.
