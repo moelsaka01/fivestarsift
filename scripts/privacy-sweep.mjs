@@ -144,6 +144,13 @@ for (const m of meta) {
     for (const x of (body || '').matchAll(re)) if (!EXPECTED[name]?.test(x[0])) add(`${name} (commit message)`, `${h.slice(0, 7)}: ${x[0]}`);
   }
   for (const n of realNames) if ((body || '').includes(n) && n.length >= 4) add('real reviewer name (commit message)', `${h.slice(0, 7)}: ${n}`);
+  const mw = words(body || '');
+  const ml = ` ${mw.join(' ')} `;
+  for (const t of realTitles) if (ml.includes(` ${t} `)) add('real review title (commit message)', `${h.slice(0, 7)}: "${t}"`);
+  for (let i = 0; i + 6 <= mw.length; i += 1) {
+    const g = mw.slice(i, i + 6).join(' ');
+    if (realRuns.has(g)) add('six-word run from a real review (commit message)', `${h.slice(0, 7)}: "${g}" (from ${realRuns.get(g)})`);
+  }
 }
 
 console.log(JSON.stringify({

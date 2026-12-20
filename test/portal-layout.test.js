@@ -4,7 +4,8 @@
 // instead of data-hook, and the star rating is only in an aria-label.
 //
 // The fixture is redacted from a real saved page by scripts/redact-portal-page.mjs:
-// no reviewer names, profile links or original review ids.
+// no reviewer names, profile links or original review ids, and the review
+// titles and text are invented (only the markup, stars and dates are real).
 import { describe, it, expect } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { readFileSync } from 'node:fs';

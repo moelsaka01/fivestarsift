@@ -12,7 +12,8 @@ The first public release. Same checks and permissions as 0.3; this release is ab
 - **More compact panel.** Tighter spacing. The non-English note is one line ("2 not in English, wording checks skipped them") with the details a click away. The "See more reviews" hint is shorter.
 - **Clearer rating line.** When the signals move the adjusted rating by less than 0.1, the panel says so ("Rating unchanged: the signals moved it by less than 0.1") instead of looking contradictory.
 - **Docs.** A short README, with the long version in `docs/technical.md`. Also a demo GIF (`npm run demo`, recorded on a synthetic page), a privacy sweep of the whole git history (`docs/privacy-sweep.md`) and release notes.
-- **Tests.** No committed screenshot or synthetic page contains real reviewer names or review text. Panel heights are checked at four screen sizes.
+- **No real review text in the repo.** The portal-layout fixture keeps Amazon's markup but its review titles and text are now invented, and the redaction script writes placeholders instead of real text. Real review text was also removed from the git history.
+- **Tests.** No committed screenshot, synthetic page or redacted page contains real reviewer names or review text. Panel heights are checked at four screen sizes.
 
 ## 0.3.0 (2026-12-19)
 

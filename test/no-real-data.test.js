@@ -2,8 +2,8 @@
 // Every docs/*.png is rendered by scripts/screenshots.mjs from a page in
 // test/fixtures/synthetic/, so those pages are what gets checked. If your
 // git-ignored real pages are present (test/fixtures/real/*.html), the
-// synthetic pages are also checked against them: no real reviewer name, no
-// real review title, and no run of five words from a real review.
+// synthetic pages and the redacted portal page are also checked against them:
+// no real reviewer name, no real review title, and no run of five words from a real review.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,6 +14,10 @@ import { ROOT, SYNTH } from './helpers.js';
 const script = readFileSync(join(ROOT, 'scripts', 'screenshots.mjs'), 'utf8');
 const shots = [...script.matchAll(/\['([\w.-]+\.html)', '([\w.-]+\.png)'/g)].map((m) => ({ page: m[1], png: m[2] }));
 const synthFiles = readdirSync(SYNTH).filter((f) => f.endsWith('.html'));
+const REDACTED = join(ROOT, 'test', 'fixtures', 'redacted');
+// Committed pages checked against your real pages: synthetic, and the redacted
+// portal page (real markup, invented review text).
+const committedPages = [...synthFiles.map((f) => join(SYNTH, f)), ...readdirSync(REDACTED).filter((f) => f.endsWith('.html')).map((f) => join(REDACTED, f))];
 
 describe('committed screenshots come only from synthetic pages', () => {
   it('the screenshot script reads pages only from test/fixtures/synthetic', () => {
@@ -37,9 +41,9 @@ const realFiles = existsSync(REAL) ? readdirSync(REAL).filter((f) => f.endsWith(
 const words = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, ' ').split(/\s+/).filter(Boolean);
 const runs = (t, k = 5) => { const w = words(t); const out = new Set(); for (let i = 0; i + k <= w.length; i += 1) out.add(w.slice(i, i + k).join(' ')); return out; };
 
-describe.skipIf(!realFiles.length)('synthetic pages share nothing with your saved real pages', () => {
-  const synth = synthFiles.map((f) => {
-    const doc = new JSDOM(readFileSync(join(SYNTH, f), 'utf8')).window.document;
+describe.skipIf(!realFiles.length)('committed pages share no review text with your saved real pages', () => {
+  const synth = committedPages.map((f) => {
+    const doc = new JSDOM(readFileSync(f, 'utf8')).window.document;
     return { f, text: doc.body.textContent, joined: words(doc.body.textContent).join(' '), authors: new Set([...doc.querySelectorAll('.a-profile-name')].map((e) => e.textContent.trim())) };
   });
   const real = realFiles.map((f) => {
@@ -60,13 +64,13 @@ describe.skipIf(!realFiles.length)('synthetic pages share nothing with your save
     expect(hits).toEqual([]);
   });
 
-  it('no real review title of three or more words appears in a synthetic page', () => {
+  it('no real review title of three or more words appears in a committed page', () => {
     const hits = real.flatMap((r) => r.reviews.map((v) => words(v.title).join(' ')).filter((t) => t.split(' ').length >= 3)
       .filter((t) => synth.some((s) => ` ${s.joined} `.includes(` ${t} `))).map((t) => `${t} (${r.f})`));
     expect(hits).toEqual([]);
   });
 
-  it('no run of five words from a real review appears in a synthetic page', () => {
+  it('no run of five words from a real review appears in a committed page', () => {
     const synthRuns = new Map();
     for (const s of synth) for (const g of runs(s.text)) if (!synthRuns.has(g)) synthRuns.set(g, s.f);
     const hits = [];

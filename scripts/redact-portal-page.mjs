@@ -7,16 +7,19 @@
 // It copies only what the parser reads, using an allow-list:
 //   kept     the review list's structure (tags, data-testid, role, lang, dir and
 //            the layout's own arp-/a-star- class names), each review's star
-//            label, title, date, "Verified Purchase" badge and text, the
-//            review count, and the star breakdown
+//            label, date and "Verified Purchase" badge, the review count, and
+//            the star breakdown
 //   dropped  reviewer names, avatars and profile links, every link target,
 //            "Review by <name>" labels, Helpful/Report buttons, images,
 //            scripts, styles, comments, tracking attributes, and everything
 //            outside the star breakdown and the review list (page header,
 //            account name, product details, buy box, ads)
-//   replaced Amazon's review ids, with made-up ones (RPORTAL01, RPORTAL02, ...)
-// Then it checks the output contains no profile link, no original review id
-// and no reviewer name, and refuses to write the file if it does.
+//   replaced Amazon's review ids, with made-up ones (RPORTAL01, RPORTAL02, ...),
+//            and every review's title and text, with placeholders
+//            ("Invented title 1", ...). Write your own invented text over them
+//            before committing: real review text never leaves your machine.
+// Then it checks the output contains no profile link, no original review id,
+// no reviewer name and no real title or text, and refuses to write the file if it does.
 import { JSDOM } from 'jsdom';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -82,6 +85,16 @@ out.body.innerHTML = '<div class="arp-desktop-overview"></div><div class="arp-de
 if (histogram) out.body.firstChild.appendChild(copy(histogram));
 out.body.lastChild.appendChild(copy(list));
 
+// Real titles and text are replaced, never copied.
+const realText = [];
+out.querySelectorAll('[data-testid="arp-review"]').forEach((a, i) => {
+  const n = i + 1;
+  const title = a.querySelector('[data-testid="arp-review-title-link"] span, [data-testid="arp-review-title"] span');
+  if (title) { realText.push(title.textContent.trim()); title.textContent = `Invented title ${n}`; }
+  const body = a.querySelector('[data-testid="arp-review-body"] .arp-rich-review-content, [data-testid="arp-review-body"]');
+  if (body) { realText.push(body.textContent.trim()); body.innerHTML = `<div><span>Invented review text ${n}: replace this with your own made-up review before committing.</span><br></div>`; }
+});
+
 // Drop the empty wrappers the allow-list leaves behind.
 let removed;
 do {
@@ -92,15 +105,16 @@ do {
 } while (removed);
 
 const html = `<!DOCTYPE html>
-<!-- Redacted from a saved amazon.ae /portal/customer-reviews/ page by
+<!-- Structure from a saved amazon.ae /portal/customer-reviews/ page, redacted by
      scripts/redact-portal-page.mjs: reviewer names, profile links and review ids
-     removed; only the structure the parser reads and the review text are kept. -->
+     removed, and review titles and text replaced with placeholders. -->
 ${out.documentElement.outerHTML.replace(/<\/li>/g, '</li>\n')}
 `;
 
 const leaks = [
   ...[...ids.keys()].filter((id) => html.includes(id)).map((id) => `review id ${id}`),
   ...names.filter((n) => html.includes(n)).map(() => 'a reviewer name'),
+  ...realText.filter((t) => t.length > 12 && html.includes(t)).map(() => 'real review text'),
   ...(/\/gp\/profile\/|amzn1\.account\.|href=/i.test(html) ? ['a link'] : []),
 ];
 if (leaks.length) throw new Error(`Refusing to write: output still contains ${[...new Set(leaks)].join(', ')}.`);
