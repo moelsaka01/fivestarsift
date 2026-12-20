@@ -45,7 +45,7 @@ Scanned: 13 commits, 251 unique blobs (198 text, 53 binary), 8.4 MB.
 2. **Real review text: removed from the repo and from history.**
    - `test/fixtures/redacted/portal-reviews-ae.html` held the titles and text of 10 real reviews from an amazon.ae "See more reviews" page (names, links and review IDs were already removed). Its titles and text are now invented. The markup, star ratings, dates and Verified Purchase badges are unchanged, so the parser tests still prove the portal layout.
    - `test/portal-layout.test.js` quoted one real title and the start of one real review. It now asserts on the invented text.
-   - Two short lines in v0.2's synthetic amazon.ae page were too close to real reviews (one verbatim, one a paraphrase). They were replaced in 9da164e, and are now also removed from history, together with that commit message's quotes of them.
+   - Two short lines in v0.2's synthetic amazon.ae page were too close to real reviews (one verbatim, one a paraphrase). They were replaced in f82712b (9da164e before the rewrite), and are now also removed from history, together with that commit message's quotes of them.
    - `scripts/redact-portal-page.mjs` no longer copies titles or text: it writes placeholders and refuses to write output that contains any real title or text.
    - `test/no-real-data.test.js` now checks the redacted fixture against your saved pages too (no real title, no five-word run from a real review), as well as the synthetic pages.
    - The sweep now also checks commit messages for real titles and six-word runs.
@@ -69,4 +69,37 @@ Added in this sweep:
 
 ## History rewrite
 
-HISTORY_REWRITE_PLACEHOLDER
+Done on 2026-12-20 with `git filter-repo`, after a full backup bundle of the repo was made outside the repo folder.
+
+- Every past version of `test/fixtures/redacted/portal-reviews-ae.html` was replaced with the invented version.
+- In every other file version, these were replaced:
+  - the two v0.2 lines, with the invented text that replaced them in f82712b;
+  - the real title and review opening quoted in old versions of `test/portal-layout.test.js` and of this file, with the invented ones.
+- In one commit message (f82712b), the quotes of the two v0.2 lines were replaced by a description.
+- Author, committer, dates and everything else are unchanged.
+- The final file tree is byte-identical to the one before the rewrite (`9432592`).
+
+**Checked before the force-push:**
+- This sweep, run on the rewritten history against all 9 saved real pages (74 reviews, 19 titles, 34 names): **0 real titles and 0 six-word runs** in any file version or commit message. The only name match is the invented "Alex P." (see above).
+- All tests pass on a fresh clone of the rewritten repo.
+
+**Commit hashes.** 15 of 16 commits changed; only the first commit is the same. Any copy made before the rewrite (for example your own clone) still has the old commits and must be re-cloned, or reset with `git fetch` then `git reset --hard origin/main`.
+
+| Before | After | Commit |
+|---|---|---|
+| `9432592` | `94aaac1` | Invent the redacted portal fixture's review text; redaction script never |
+| `646ee5e` | `66348e9` | Give the all-fixtures wording test room on a busy machine; record the sw |
+| `76576f6` | `1db06b6` | Launch prep for v1.0.0: release zips, short README, demo GIF, privacy sw |
+| `0b97737` | `fca97b2` | Keep the taller panel off the header, image and buy box; make it compact |
+| `9da164e` | `f82712b` | Make the rating wording consistent; keep real review text out of fixture |
+| `41c58c2` | `968ad86` | Redesign the panel and match it to the site's look |
+| `945eabf` | `2482988` | Let the user move the panel; open it next to the pill on a pill click |
+| `1b0d978` | `c063bf1` | Read the /portal/customer-reviews/ "See more reviews" layout |
+| `fedb932` | `8f6ee3e` | Hide lasts the browser session in Firefox too, via one internal message |
+| `a3d447a` | `56867a8` | README: Firefox 162 test results; Hide lasts per page in Firefox |
+| `58f7684` | `1cbc3fa` | v0.3: every Amazon store, "See more reviews" pages, toolbar button for o |
+| `b19b891` | `867bc65` | Keep panel off the product image, pill always on screen, Windows build f |
+| `9a84c40` | `d1fec65` | Panel starts as a pill, sits beside the reviews, neutral low-confidence  |
+| `03a0c3f` | `7f06bbb` | Panel leads with a one-line verdict; rating shown only when it changes |
+| `c9c834e` | `b017cef` | v0.2: amazon.ae support; only duplicate and incentive signals change the |
+| `fb1b62c` | `fb1b62c` | FiveStarSift v0.1: local-only Amazon review signal checker |
