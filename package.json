@@ -14,9 +14,10 @@
     "build:firefox": "node scripts/build.mjs firefox",
     "package": "npm run build && npm run build:firefox && node scripts/package.mjs",
     "demo": "npm run build && node scripts/demo.mjs",
-    "video": "node scripts/video/sample-frames.mjs",
+    "video": "node scripts/video/render.mjs",
     "privacy-sweep": "node scripts/privacy-sweep.mjs",
-    "check-release": "node scripts/check-release.mjs"
+    "check-release": "node scripts/check-release.mjs",
+    "video:samples": "node scripts/video/render.mjs --stills=2,10,16,27,44,51,60,66"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

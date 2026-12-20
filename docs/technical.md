@@ -265,7 +265,8 @@ npm run screenshots    # re-renders docs/*.png with your installed Chrome (headl
 npm run package        # release/fivestarsift-{chrome,firefox}-vX.Y.Z.zip (reproducible), prints each sha256
 npm run check-release  # loads the Chrome zip into a fresh profile, checks it on synthetic pages, all requests answered locally
 npm run demo           # records docs/demo.gif and docs/demo.mp4 on a synthetic page (Playwright's Chromium + ffmpeg)
-npm run video          # renders the video's sample frames into video-out/ (the full render follows once docs/video/script.md is approved)
+npm run video          # voices the script with Orpheus (local), mixes music, renders video-out/fivestarsift-{youtube,shorts}.mp4 and the thumbnail (see docs/video/)
+npm run video:samples  # still frames of both layouts at a few moments (video-out/stills/)
 npm run privacy-sweep  # scans every commit and blob for personal data; see docs/privacy-sweep.md
 ```
 

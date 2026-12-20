@@ -1,20 +1,30 @@
 # Video credits and licences
 
-Everything in the video is made locally with free, open-source tools. Nothing uses a paid API, a cloud TTS service or voice cloning.
+Everything in the video is made locally with free tools. Nothing uses a paid API, a cloud TTS service or voice cloning.
 
 ## Voices
 
-**Kokoro-82M** text-to-speech, by hexgrad. Model weights and voice packs are under the **Apache License 2.0**: https://huggingface.co/hexgrad/Kokoro-82M
-- Apache 2.0 allows commercial use, and the model card welcomes deployment in real products. A monetised YouTube video is fine.
-- Apache 2.0 asks that redistributed copies of the model keep the licence and notices. We don't redistribute the model; only the generated audio is in the video. We credit it anyway, below.
-- Voices used: `am_michael` (shopper) and `af_heart` (FiveStarSift). Both are built-in Kokoro voice packs, not clones of any real person.
+**Orpheus TTS** (3B, fine-tuned), by Canopy Labs: https://github.com/canopyai/Orpheus-TTS
+- The voices are two of the model's built-in speakers: `leo` (shopper) and `tara` (FiveStarSift). Neither is a clone of a real person, and no reference recording was used.
+- Model file: `Orpheus-3b-FT-Q4_K_M.gguf`, a 4-bit quantisation published at https://huggingface.co/lex-au/Orpheus-3b-FT-Q4_K_M.gguf (Apache-2.0). It runs on the CPU with llama-cpp-python (MIT).
+- Orpheus is built on Meta's Llama 3.2 3B, so the **Llama 3.2 Community License** also applies to the model: https://www.llama.com/llama3_2/license/. It allows this use (well under its user limit) and asks for "Built with Llama" credit, given below. We don't redistribute the model; only the generated audio is in the video.
 
-**kokoro-onnx** (the ONNX runtime wrapper), by thewh1teagle, **MIT licence**: https://github.com/thewh1teagle/kokoro-onnx
+**SNAC** 24 kHz audio decoder (turns Orpheus's tokens into sound), by Hubert Siuzdak, **MIT licence**: https://huggingface.co/hubertsiuzdak/snac_24khz
 
-**espeak-ng** (phonemes, used by Kokoro), **GPL-3.0**: https://github.com/espeak-ng/espeak-ng
-- This is a tool run locally. The GPL covers the program, not the audio it helps produce, so it puts no conditions on the video.
+**Model files used:** downloaded once into the git-ignored `video-out/models/` by `scripts/video/render.mjs`. All speech in the video comes from Orpheus.
 
-**Fallback.** If Kokoro can't run, the renderer would fall back to the Windows voices (Microsoft David and Zira), and this file would say so. That isn't planned. Microsoft's terms for those voices are less clear for published videos, which is another reason to prefer Kokoro.
+## Music
+
+**"Carefree"** by Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+http://creativecommons.org/licenses/by/4.0/
+- Source: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3, downloaded into the git-ignored `video-out/music/`.
+- CC BY 4.0 allows commercial use, including monetised videos, with credit. The credit is on the end card and in the description text below.
+- Kevin MacLeod tracks are sometimes claimed by mistake through YouTube's Content ID. If that happens, dispute the claim and cite the licence above.
+
+## Sound effects
+
+The pops, whooshes, dings, clicks and sparkles are synthesised by `scripts/video/render.mjs` (sine tones and filtered noise). No samples are used.
 
 ## Footage and artwork
 
@@ -22,15 +32,13 @@ Everything in the video is made locally with free, open-source tools. Nothing us
 - **Characters:** the shopper and the FiveStarSift character are drawn in SVG by `scripts/video/characters.mjs`, based on the project's own icon. They are not modelled on any real person or existing character.
 - **No store logos or brand marks.** Amazon is named in plain text only.
 
-## Music
-
-None.
-
 ## Tools
 
 - Playwright and Chromium render the frames.
-- FFmpeg (LGPL/GPL) encodes the video.
+- FFmpeg (LGPL/GPL) encodes the video and mixes the sound.
 
 ## Text for the YouTube description
 
-> Voices: Kokoro-82M by hexgrad (Apache 2.0), via kokoro-onnx (MIT). Demo recorded on a synthetic test page with an invented product and invented reviews. No music. Not affiliated with, endorsed by, or sponsored by Amazon or any store.
+> Voices: Orpheus TTS by Canopy Labs, built-in voices (not cloned). Built with Llama. Audio decoder: SNAC (MIT).
+> Music: "Carefree" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/
+> Demo recorded on a synthetic test page with an invented product and invented reviews. Not affiliated with, endorsed by, or sponsored by Amazon or any store.
