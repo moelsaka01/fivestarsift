@@ -1,11 +1,12 @@
 // Builds the Chrome and Firefox manifests from one description.
 //   node scripts/manifest.mjs   rewrites extension/manifest.json (Chrome)
 // The build writes dist/manifest.json and dist-firefox/manifest.json.
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { MATCHES } from '../src/stores.js';
 
-const VERSION = '0.3.0';
+// One version for both browsers, from package.json.
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const ICONS = { 16: 'icons/icon16.png', 48: 'icons/icon48.png', 128: 'icons/icon128.png' };
 
 function common() {

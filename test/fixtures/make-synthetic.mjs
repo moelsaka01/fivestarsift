@@ -178,6 +178,22 @@ const productReviews = [
   { author: 'Rosa M.', stars: 5, date: '2024-01-08', verified: true, title: 'Reliable', body: 'Bought a second one for my parents after a year with mine. Still no rust inside and the filter catches most of the scale from our hard water.' },
 ];
 
+// The demo page (npm run demo, docs/demo.gif): an invented charger with 11
+// reviews, 3 of them a few generic words, so exactly one signal fires.
+const demoReviews = [
+  { author: 'Noor A.', stars: 5, date: '2024-11-02', verified: true, title: 'Charges my laptop and phone together', body: 'I run a 14 inch laptop and a phone off it at the same time. The laptop gets most of the power and the brick stays warm, not hot. Folding prongs make it easy to pack.' },
+  { author: 'Ben T.', stars: 5, date: '2024-10-19', verified: true, title: 'Great', body: 'Great product, very good, works great.' },
+  { author: 'Ilse V.', stars: 4, date: '2024-10-03', verified: true, title: 'Small and handy', body: 'Half the size of the charger that came with my laptop, and it charges just as quickly. The included cable is only one metre, which is a bit short, but I like it overall.' },
+  { author: 'Marco', stars: 5, date: '2024-09-15', verified: true, title: 'Good', body: 'Good product. Recommended, works well.' },
+  { author: 'H. Dlamini', stars: 3, date: '2024-08-28', verified: true, title: 'Fine for phones, slow for my tablet', body: 'Phones charge fast. My older tablet only pulls a slow charge from it, which the seller says is a limit of the tablet, not the charger.' },
+  { author: 'Sophie L.', stars: 5, date: '2024-08-01', verified: true, title: 'Travel charger', body: 'Took it on two trips with the plug adapters and it handled both voltages. It replaced three separate chargers in my bag.' },
+  { author: 'Yusuf', stars: 5, date: '2024-07-12', verified: true, title: 'Nice', body: 'Nice, excellent, love it.' },
+  { author: 'Clara P.', stars: 2, date: '2024-06-20', verified: true, title: 'One port stopped working', body: 'The second USB-C port stopped charging after about five months. The first one still works, so I use it as a single-port charger now.' },
+  { author: 'Dev R.', stars: 4, date: '2024-05-30', verified: true, title: 'Does the job', body: 'Charges my phone from empty to about half in thirty minutes. The light on the front is bright at night, so it lives in the hallway.' },
+  { author: 'Amara O.', stars: 5, date: '2024-05-04', verified: true, title: 'Replaced my old brick', body: 'Much lighter than the charger it replaced and it charges my laptop just as fast. The plug sits snugly in the wall socket.' },
+  { author: 'Tom W.', stars: 4, date: '2024-04-11', verified: false, title: 'Works with everything I own', body: 'Tested it with a laptop, two phones, earbuds and a camera battery charger. All charge, though the camera charger is slow.' },
+];
+
 const suspicious = [
   // Spread-out, ordinary reviews
   { author: 'Ines', stars: 4, date: '2024-01-12', verified: true, title: 'Decent sound for the price', body: 'Bass is a bit boomy and the mids are recessed, but for commuting they are fine. The left bud loses connection for a second about once a day.' },
@@ -278,6 +294,7 @@ const jsonLd = (obj) => `<script type="application/ld+json">${JSON.stringify(obj
 
 const files = {
   'product-page-us.html': productPage(productReviews, { histogram: H_KETTLE, product: 'Example Electric Kettle 1.7L (synthetic)' }),
+  'demo-product-page.html': productPage(demoReviews, { histogram: { avg: 4.2, total: 1873, pct: { 5: 64, 4: 15, 3: 7, 2: 5, 1: 9 } }, product: 'Example 65W USB-C Charger (synthetic)' }),
   'product-page-uk.html': productPage(ukReviews, { locale: 'uk', histogram: H_KETTLE, product: 'Example Electric Kettle 1.7L (synthetic, UK dates)' }),
   'all-reviews-suspicious.html': allReviewsPage(suspicious, { histogram: H_EARBUDS, product: 'Example Wireless Earbuds (synthetic)' }),
   'all-reviews-clean.html': allReviewsPage(clean, { histogram: H_RAILS, product: 'Example Garage Storage Rails (synthetic)' }),

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FiveStarSift",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Explains suspicious signals in the reviews you are viewing. Runs locally; sends nothing anywhere.",
   "icons": {
     "16": "icons/icon16.png",

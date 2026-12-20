@@ -10,3 +10,21 @@ validation/data/
 test/fixtures/real/*
 !test/fixtures/real/README.md
 test/fixtures/real-web/
+
+# Build outputs: release zips (npm run package) and large video/recording output.
+release/
+*.zip
+video-out/
+recordings/
+*.webm
+*.wav
+
+# Saved web pages and browser captures, wherever they end up.
+*_files/
+*.mhtml
+*.mht
+*.har
+
+# Secrets.
+.env
+.env.*
